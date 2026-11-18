@@ -634,7 +634,9 @@ function vatCatFor(dd,cats){
 }
 // Từ khóa nhận diện ngành (chỉ dùng khi HĐ thuế suất 10% trong kỳ giảm thuế)
 const VAT_IT_KW=['máy tính','laptop','computer','máy vi tính','bàn phím','chuột','loa','bluetooth','internet','wifi','wi-fi','điện thoại','card','phần mềm','software','máy chủ','server','ổ cứng','usb','màn hình','máy in','router','modem','tên miền','hosting','cloud','viễn thông','tin học','cntt','website','sim','cước di động','chữ ký số'];
-const VAT_BANK_KW=['ngân hàng','bank','tín dụng','lãi vay','phí chuyển tiền','phí chuyển khoản','phí tài khoản','phí thẻ','bảo lãnh','bao thanh toán','tài chính'];
+const VAT_BANK_KW=['ngân hàng','bank','tín dụng','lãi vay','phí chuyển tiền','phí chuyển khoản','phí tài khoản','phí thẻ','bảo lãnh','bao thanh toán','tài chính','phí nh'];
+const VAT_METAL_KW=['kim loại','nhôm','inox','sắt','thép'];
+const VAT_VPRENT_KW=['thuê vp','thuê văn phòng','cho thuê vp','cho thuê văn phòng'];
 const VAT_BUILD_KW=['thi công','lắp đặt','thiết kế'];
 // 'văn phòng' đứng riêng quá rộng (văn phòng phẩm, thiết bị văn phòng...) -> chỉ coi là nhóm không
 // được giảm (bất động sản) khi tên hàng có thêm từ khóa cho thuê/mặt bằng/tòa nhà...
@@ -645,7 +647,7 @@ function vatCatMatch(goods,cat){
   const t=String(goods||'').toLowerCase().replace(/\s+/g,' ').trim();
   if(!t||!cat)return '';
   for(const p of cat.phrases){
-    if(!t.includes(p))continue;
+    if(!t.includes(p)||p==='thanh')continue;   // không dùng từ khóa 'thanh' (khớp nhầm 'thanh toán'...)
     if(/(^|\s)văn phòng(\s|$)/.test(p)){
       if(/văn phòng phẩm/.test(t))continue;
       if(!vatAnyKw(t,VAT_RE_KW))continue;
@@ -666,6 +668,10 @@ function vatCheck(dd,pre,vat,goods,periods,excl,cats){
     if(it)return `10% - đúng (công nghệ thông tin, viễn thông: "${it}")`;
     const bk=vatAnyKw(t,VAT_BANK_KW);
     if(bk)return `10% - đúng (tài chính, ngân hàng: "${bk}")`;
+    const mt=vatAnyKw(t,VAT_METAL_KW);
+    if(mt)return `10% - đúng (kim loại: "${mt}")`;
+    const vp=vatAnyKw(t,VAT_VPRENT_KW);
+    if(vp)return `10% - đúng (thuê văn phòng: "${vp}")`;
     const bd=vatAnyKw(t,VAT_BUILD_KW);
     if(bd&&!wordRe('cung cấp').test(t))return `10% - SAI: thi công/lắp đặt/thiết kế được giảm, phải 8% ("${bd}")`;
   }
