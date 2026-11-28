@@ -1517,12 +1517,63 @@ function buildHokd(mat,hdrRow,c){
   for(const row of mat.slice(hdrRow)){const d=mstKey(row[im]);if(d)out[d]=row[ib];}
   return out;
 }
-function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap){
-  hokdMap=hokdMap||{};
+/* ===== Kiểm tra độ tuổi NPT (PL3): tuổi = năm kiểm tra - năm sinh =====
+   Con < 18: Hợp lệ; con 18-22: kiểm tra thẻ sinh viên; cha > 60 / mẹ > 55 (ngoài độ tuổi lao
+   động): Hợp lệ; cha mẹ còn trong độ tuổi lao động: ghi chú; quan hệ khác từ 18 tuổi: ghi chú. */
+function birthYear(v){
+  if(v==null||v==='')return null;
+  if(v instanceof Date&&!isNaN(v))return v.getFullYear();
+  if(typeof v==='number'){if(v>=1900&&v<=2100)return v;if(v>=1000&&v<=80000)return serialToDMY(v).y;return null;}
+  const m=String(v).match(/(?:^|\D)(19\d{2}|20\d{2})(?:\D|$)/);return m?+m[1]:null;
+}
+const NPT_REL_RE=/^(con|cha|me|cha\/me|vo|chong|anh|chi|em|ong|ba|chau|khac|nguoi khac|cha me)\b/;
+// Dò cột Ngày sinh NPT (theo tên tiêu đề) và cột Quan hệ (theo NỘI DUNG: ô ghi Con, Cha/mẹ, Vợ...)
+// — tiêu đề cột quan hệ trên file HTKK có thể bị lệch nên dò theo dữ liệu thì chắc hơn.
+function nptAgeCols(mat,hdrRow,header){
+  let iBirth=header.findIndex(h=>normName(h).includes('ngay sinh'));
+  let iRel=-1,best=0;
+  const rows=mat.slice(hdrRow,hdrRow+400);
+  for(let j=0;j<header.length;j++){
+    let n=0;for(const r of rows){const t=normName(r&&r[j]);if(t&&NPT_REL_RE.test(t)&&t.length<=20)n++;}
+    if(n>best){best=n;iRel=j;}
+  }
+  if(best<1)iRel=-1;
+  return {iBirth,iRel};
+}
+function nptAgeCheck(rel,birth,name,year){
+  const by=birthYear(birth);
+  if(by==null)return ['','Thiếu ngày sinh NPT'];
+  if(year==null)return ['','Không xác định được năm kiểm tra'];
+  const age=year-by;
+  const r=normName(rel).replace(/\s*\/\s*/g,'/');
+  if(!r)return [age,'Thiếu quan hệ với NNT'];
+  if(/^con\b/.test(r)){
+    if(age<18)return [age,'Hợp lệ'];
+    if(age<=22)return [age,'Con từ 18 - 22 tuổi: kiểm tra thẻ sinh viên'];
+    return [age,'Con trên 22 tuổi: kiểm tra điều kiện NPT'];
+  }
+  const isPair=/^cha\/me\b|^cha me\b/.test(r);
+  if(isPair||/^cha\b/.test(r)||/^me\b/.test(r)){
+    const female=/^me\b/.test(r)||(isPair&&/(^|\s)thi(\s|$)/.test(normName(name)));
+    const male=/^cha\b/.test(r)&&!isPair;
+    if(age>60)return [age,'Hợp lệ'];
+    if(age>55){
+      if(female)return [age,'Hợp lệ'];
+      if(male)return [age,'Cha còn trong độ tuổi lao động: kiểm tra điều kiện NPT'];
+      return [age,'Cha/mẹ 56 - 60 tuổi: cha còn trong độ tuổi lao động, mẹ ngoài độ tuổi lao động — kiểm tra là cha hay mẹ'];
+    }
+    return [age,(male?'Cha':female?'Mẹ':'Cha/mẹ')+' còn trong độ tuổi lao động: kiểm tra điều kiện NPT'];
+  }
+  if(age>=18)return [age,'Quan hệ khác từ 18 tuổi: kiểm tra điều kiện NPT'];
+  return [age,'Hợp lệ'];
+}
+function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap,opt){
+  hokdMap=hokdMap||{};opt=opt||{};
   const header=(mat[hdrRow-1]||[]).map(x=>x==null?'':x);
   const ix={};for(const k in c)ix[k]=resolveIndex(header,c[k]);
+  const ageCols=nptAgeCols(mat,hdrRow,header);
   // thứ tự cột mới: Nguồn khớp -> TMS Từ/Đến tháng -> Hợp lệ -> Số tháng đủ ĐK NPT -> Số NPT (TRUE/Tổng kê khai) -> Lý do sai
-  const out=[header.concat(['Nguồn khớp','TMS Từ tháng','TMS Đến tháng','Hợp lệ','Số tháng đủ ĐK NPT','Số NPT (TRUE/Tổng kê khai)','Lý do sai'])];
+  const out=[header.concat(['Nguồn khớp','TMS Từ tháng','TMS Đến tháng','Hợp lệ','Số tháng đủ ĐK NPT','Số NPT (TRUE/Tổng kê khai)','Lý do sai','Tuổi NPT (năm kiểm tra - năm sinh)','Kiểm tra độ tuổi'])];
   const rowNnt=[];  // MST NNT của từng dòng dữ liệu (song song với out[1..])
   const ratioIx=header.length+5;  // vị trí cột tỉ lệ trong mỗi dòng
   const counts={},totals={},monthsByNnt={};let nTrue=0,nFalse=0;
@@ -1532,7 +1583,7 @@ function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap){
     const rawNnt=String(row[ix.mst_nnt]==null?'':row[ix.mst_nnt]).trim();
     const mstNpt=mstKey(row[ix.mst_npt]),mstNnt=mstKey(row[ix.mst_nnt]),name=normName(row[ix.ten_npt]);
     // bỏ qua dòng mã chỉ tiêu/trống và NPT của cá nhân KHÔNG uỷ quyền QT thay (theo PL1)
-    if(/^(ct\d+|\[\d+\])/i.test(rawNnt)||(!mstNnt&&!mstNpt&&!name)||isNonUq(uqMap,mstNnt)){out.push(base.concat(['','','','','','','']));rowNnt.push('');continue;}
+    if(/^(ct\d+|\[\d+\])/i.test(rawNnt)||(!mstNnt&&!mstNpt&&!name)||isNonUq(uqMap,mstNnt)){out.push(base.concat(['','','','','','','','','']));rowNnt.push('');continue;}
     rowNnt.push(mstNnt);
     let recs=null,src='';
     if(mstNpt&&lk.byMst[mstNpt]){recs=lk.byMst[mstNpt];src='MST NPT';}
@@ -1611,7 +1662,8 @@ function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap){
       nMonths=spans.length?Math.min(...spans):monthsSpan(dFrom,dTo);
     }
     const mLabel=nMonths?String(nMonths).padStart(2,'0')+' tháng':'';
-    out.push(base.concat([src,tf,tt,ok?'TRUE':'FALSE',mLabel,'',reason]));
+    const ageRes=nptAgeCheck(ageCols.iRel>=0?row[ageCols.iRel]:'',ageCols.iBirth>=0?row[ageCols.iBirth]:'',row[ix.ten_npt],yKT!=null?yKT:(opt.year||null));
+    out.push(base.concat([src,tf,tt,ok?'TRUE':'FALSE',mLabel,'',reason,ageRes[0],ageRes[1]]));
     if(mstNnt)totals[mstNnt]=(totals[mstNnt]||0)+1;
     if(ok){nTrue++;if(mstNnt){counts[mstNnt]=(counts[mstNnt]||0)+1;(monthsByNnt[mstNnt]=monthsByNnt[mstNnt]||[]).push(nMonths);}}else nFalse++;
   }
@@ -1621,7 +1673,7 @@ function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap){
     out[i][ratioIx]=(m&&totals[m]!=null)?((counts[m]||0)+'/'+(totals[m]||0)):'';
   }
   let defYear=null,best=0;for(const y in yearAll)if(yearAll[y]>best){best=yearAll[y];defYear=+y;}
-  return {out,counts,totals,monthsByNnt,nTrue,nFalse,yearByNnt:yearCnt,defYear};
+  return {out,counts,totals,monthsByNnt,nTrue,nFalse,yearByNnt:yearCnt,defYear,ageCols};
 }
 function monthsNote(list){
   const partial=(list||[]).filter(m=>m>0&&m<12);
@@ -2152,7 +2204,7 @@ $('btnNpt').onclick=()=>{
         if(n=fi(['Mã số thuế']))p1mstUq=n;
       }
       const uqMap=buildUqMap(pl1Mat,p1H,p1mstUq,p1uq);
-      const rc=reconcilePL3(pl3Mat,p3H,{mst_nnt:p3nnt,ten_npt:p3ten,mst_npt:p3npt,tu_thang:p3tu,den_thang:p3den,tu_ngay:$('p3_tungay').value,den_ngay:$('p3_dengay').value},lk,hokdMap,uqMap);
+      const rc=reconcilePL3(pl3Mat,p3H,{mst_nnt:p3nnt,ten_npt:p3ten,mst_npt:p3npt,tu_thang:p3tu,den_thang:p3den,tu_ngay:$('p3_tungay').value,den_ngay:$('p3_dengay').value},lk,hokdMap,uqMap,{year:(()=>{const y=parseInt($('p1_year').value,10);return (y>=2000&&y<=2100)?y:(detectDeclYear(NF.qt)||pl3ColYear(pl3Mat,p3H));})()});
       const yIn=parseInt($('p1_year').value,10);
       const yrFix=(yIn>=2000&&yIn<=2100)?yIn:null;
       let pl1=applyPL1(pl1Mat,p1H,p1mst,rc.counts,rc.totals,rc.monthsByNnt,{tntt:p1tntt,tax_payable:p1pay,uy_quyen:p1uq,withheld:p1kt,
@@ -2184,7 +2236,8 @@ $('btnNpt').onclick=()=>{
           line('PL1',p1H,[['MST NNT',ci(pl1Mat,p1H,p1mst)],['Thu nhập tính thuế',ci(pl1Mat,p1H,p1tntt)],['Tổng số thuế phải nộp',ci(pl1Mat,p1H,p1pay)],['Uỷ quyền QT thay',ci(pl1Mat,p1H,p1uq)],['Số thuế TNCN đã khấu trừ',ci(pl1Mat,p1H,p1kt)]]),
           line('PL3',p3H,[['MST NNT',ci(pl3Mat,p3H,p3nnt)],['MST NPT',ci(pl3Mat,p3H,p3npt)],['Tên NPT',ci(pl3Mat,p3H,p3ten)],['Từ tháng',ci(pl3Mat,p3H,p3tu)],['Đến tháng',ci(pl3Mat,p3H,p3den)]]
             .concat($('p3_tungay').value?[['Bắt đầu giảm trừ',ci(pl3Mat,p3H,$('p3_tungay').value)]]:[])
-            .concat($('p3_dengay').value?[['Kết thúc giảm trừ',ci(pl3Mat,p3H,$('p3_dengay').value)]]:[])),
+            .concat($('p3_dengay').value?[['Kết thúc giảm trừ',ci(pl3Mat,p3H,$('p3_dengay').value)]]:[])
+            .concat([['Ngày sinh NPT',rc.ageCols.iBirth>=0?ci(pl3Mat,p3H,rc.ageCols.iBirth+1):ci(pl3Mat,p3H,'')],['Quan hệ',rc.ageCols.iRel>=0?ci(pl3Mat,p3H,rc.ageCols.iRel+1):ci(pl3Mat,p3H,'')]])),
           line('TMS',tmH,[['MST NNT',ci(tmsMat,tmH,$('tm_mstnnt').value)],['MST NPT',ci(tmsMat,tmH,$('tm_mstnpt').value)],['Tên NPT',ci(tmsMat,tmH,$('tm_ten').value)],['Từ tháng',ci(tmsMat,tmH,$('tm_tu').value)],['Đến tháng',ci(tmsMat,tmH,$('tm_den').value)]]),
           '<div><b>Năm kiểm tra (biểu thuế TNCN)</b>: '+yTxt+(uqMap?'':' | <b style="color:#9a5b0a">không đọc được cột uỷ quyền — coi như tất cả là cá nhân uỷ quyền</b>')+'</div>'
         ];
