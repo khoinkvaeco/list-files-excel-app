@@ -2546,7 +2546,13 @@ Q('btnNpt').onclick=()=>{
       const tmH=auto?detectHeaderRow(tmsMat,['Tên NPT','MST NPT','Từ tháng'],25,+Q('tm_hdr').value||1):(+Q('tm_hdr').value||1);
       const p3H=auto?detectHeaderRow(pl3Mat,KW,25,+Q('p3_hdr').value||1):(+Q('p3_hdr').value||1);
       const p1H=auto?detectHeaderRow(pl1Mat,KW,25,+Q('p1_hdr').value||1):(+Q('p1_hdr').value||1);
-      const lk=buildTmsNpt(tmsMat,tmH,{mst_nnt:Q('tm_mstnnt').value,ten_npt:Q('tm_ten').value,mst_npt:Q('tm_mstnpt').value,tu_thang:Q('tm_tu').value,den_thang:Q('tm_den').value});
+      // File NPT từ TMS: dò cột theo TÊN tiêu đề (MST NNT, MST NPT, Tên NPT, Từ tháng, Đến tháng); không thấy mới dùng ô cấu hình.
+      // Bản xuất TMS mới ghi tên NPT ở cột 'Tên người nộp thuế' ngay sau 'MST NPT' (trùng tên với cột tên NNT).
+      const tmC=(()=>{const hd=(tmsMat[tmH-1]||[]).map(x=>normName(x));const f=l=>{const i=hd.indexOf(normName(l));return i>=0?i+1:null;};
+        const iNpt=f('MST NPT');let iTen=f('Tên NPT')||f('Họ và tên NPT');
+        if(!iTen&&iNpt&&/^ten/.test(hd[iNpt]||''))iTen=iNpt+1;
+        return {mst_nnt:f('MST NNT')||Q('tm_mstnnt').value,ten_npt:iTen||Q('tm_ten').value,mst_npt:iNpt||Q('tm_mstnpt').value,tu_thang:f('Từ tháng')||Q('tm_tu').value,den_thang:f('Đến tháng')||Q('tm_den').value};})();
+      const lk=buildTmsNpt(tmsMat,tmH,tmC);
       let hokdMap={};
       if(NF25.hokd){
         const hkMat=sheetMatrix(NF25.hokd,NF25.hokd.SheetNames[0]);
@@ -2627,7 +2633,7 @@ Q('btnNpt').onclick=()=>{
             .concat(Q('p3_tungay').value?[['Bắt đầu giảm trừ',ci(pl3Mat,p3H,Q('p3_tungay').value)]]:[])
             .concat(Q('p3_dengay').value?[['Kết thúc giảm trừ',ci(pl3Mat,p3H,Q('p3_dengay').value)]]:[])
             .concat([['Ngày sinh NPT',rc.ageCols.iBirth>=0?ci(pl3Mat,p3H,rc.ageCols.iBirth+1):ci(pl3Mat,p3H,'')],['Quan hệ',rc.ageCols.iRel>=0?ci(pl3Mat,p3H,rc.ageCols.iRel+1):ci(pl3Mat,p3H,'')]])),
-          line('TMS',tmH,[['MST NNT',ci(tmsMat,tmH,Q('tm_mstnnt').value)],['MST NPT',ci(tmsMat,tmH,Q('tm_mstnpt').value)],['Tên NPT',ci(tmsMat,tmH,Q('tm_ten').value)],['Từ tháng',ci(tmsMat,tmH,Q('tm_tu').value)],['Đến tháng',ci(tmsMat,tmH,Q('tm_den').value)]]),
+          line('TMS',tmH,[['MST NNT',ci(tmsMat,tmH,tmC.mst_nnt)],['MST NPT',ci(tmsMat,tmH,tmC.mst_npt)],['Tên NPT',ci(tmsMat,tmH,tmC.ten_npt)],['Từ tháng',ci(tmsMat,tmH,tmC.tu_thang)],['Đến tháng',ci(tmsMat,tmH,tmC.den_thang)]]),
           '<div><b>Năm kiểm tra (biểu thuế TNCN)</b>: '+yTxt+(uqMap?'':' | <b style="color:#9a5b0a">không đọc được cột uỷ quyền — coi như tất cả là cá nhân uỷ quyền</b>')+'</div>'
         ];
         Q('nptMsg').innerHTML='<div class="muted" style="border:1px dashed #ced4da;border-radius:8px;padding:8px 10px;margin:8px 0;line-height:1.6">🔎 <b>Cột đã dùng</b> — kiểm tra nhanh nếu kết quả bất thường:'+d.join('')+'</div>';
