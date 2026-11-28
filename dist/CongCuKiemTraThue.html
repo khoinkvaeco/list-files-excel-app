@@ -1797,8 +1797,17 @@ function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap,opt){
     if(/^(ct\d+|\[\d+\])/i.test(rawNnt)||(!mstNnt&&!mstNpt&&!name)){out.push(base.concat(['','','','','','','','','','']));rowNnt.push('');continue;}
     if(isNonUq(uqMap,mstNnt)){out.push(base.concat([uqTxt(mstNnt),'','','','','','','','','']));rowNnt.push('');continue;}
     rowNnt.push(mstNnt);
-    let recs=null,src='';
-    if(mstNpt&&lk.byMst[mstNpt]){recs=lk.byMst[mstNpt];src='MST NPT';}
+    let recs=null,src='',otherNnt=null;
+    if(opt.pairKey){
+      // Khớp theo CẶP MST NNT + MST NPT (TK từ 2025); MST NPT có trên TMS nhưng của NNT khác -> ghi rõ
+      if(mstNpt&&lk.byMst[mstNpt]){
+        const same=lk.byMst[mstNpt].filter(r=>r.mstNnt===mstNnt);
+        if(same.length){recs=same;src='MST NNT + MST NPT';}
+        else otherNnt=[...new Set(lk.byMst[mstNpt].map(r=>r.mstNnt).filter(Boolean))];
+      }
+      if(!recs&&name&&lk.byName[mstNnt+'|'+name]){recs=lk.byName[mstNnt+'|'+name];src='Tên NPT';}
+    }
+    else if(mstNpt&&lk.byMst[mstNpt]){recs=lk.byMst[mstNpt];src='MST NPT';}
     else if(name&&lk.byName[mstNnt+'|'+name]){recs=lk.byName[mstNnt+'|'+name];src='Tên NPT';}
     // kỳ giảm trừ kê khai: ưu tiên ct21/ct22, nếu trống thì lấy ct15/ct16
     let dFrom=monthIndex(row[ix.tu_thang]);
@@ -1815,7 +1824,8 @@ function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap,opt){
     let matchedLo=null,matchedHi=null;   // kỳ TMS liên tục THỰC SỰ đã khớp (nguồn 2)
     if(mstNnt&&yKT!=null&&!yearCnt[mstNnt])yearCnt[mstNnt]=yKT;
     if(yKT!=null)yearAll[yKT]=(yearAll[yKT]||0)+1;
-    if(!recs){src='Không tìm thấy';why.push('Không có trên TMS');}
+    if(!recs&&otherNnt){src='Không tìm thấy (MST NPT thuộc NNT khác)';why.push('TMS có MST NPT này nhưng đăng ký cho NNT khác (MST NNT: '+otherNnt.join('; ')+')');}
+    else if(!recs){src='Không tìm thấy';why.push('Không có trên TMS');}
     else{
       tf=recs.map(r=>fmtMonth(r.from)).join('; ');tt=recs.map(r=>fmtMonth(r.to)).join('; ');
       if(dFrom==null){why.push('Thiếu Từ tháng kê khai');}
@@ -1849,18 +1859,25 @@ function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap,opt){
     // Ghi đè theo file 'MST NPT là hộ cá nhân kinh doanh'
     let hokdSpan=null;   // (3) số tháng đủ ĐK hộ CNKD: từ tháng đóng TT tổ chức đến tháng 12 năm đang xét
     if(mstNpt&&Object.prototype.hasOwnProperty.call(hokdMap,mstNpt)){
+      // TRUE chỉ khi đủ CẢ 2 điều kiện: (1) NPT có trên TMS; (2) hộ CNKD đã đóng trạng thái trước kỳ giảm trừ
       const bb=parseDate(hokdMap[mstNpt]);
       const endK=periodDateKey(c.den_ngay?row[ix.den_ngay]:null, dTo!=null?dTo:dFrom, false);
-      if(!bb){ok=false;reason='NPT là hộ CNKD';}
-      else{
-        const bbK=bb.y*10000+bb.m*100+bb.d;
-        if(endK!=null&&endK<bbK){ok=false;reason='NPT là hộ CNKD';}
-        else{
-          ok=true;
-          reason='đủ thời gian npt hộ CNKD từ ngày '+String(bb.d).padStart(2,'0')+'/'+String(bb.m).padStart(2,'0')+'/'+bb.y;
-          const bbMonth=bb.y*12+bb.m, ykt2=yKT!=null?yKT:bb.y;
-          hokdSpan=monthsSpan(bbMonth,ykt2*12+12);
-        }
+      const bbTxt=bb?String(bb.d).padStart(2,'0')+'/'+String(bb.m).padStart(2,'0')+'/'+bb.y:'';
+      let closedOk=false,closeNote='';
+      if(!bb)closeNote='hộ CNKD chưa đóng trạng thái (không có ngày đóng trạng thái tổ chức)';
+      else if(endK!=null&&endK<bb.y*10000+bb.m*100+bb.d)closeNote='hộ CNKD đóng trạng thái ngày '+bbTxt+', sau kỳ giảm trừ';
+      else closedOk=true;
+      if(recs&&closedOk){
+        ok=true;
+        reason='đủ thời gian npt hộ CNKD từ ngày '+bbTxt;
+        const bbMonth=bb.y*12+bb.m, ykt2=yKT!=null?yKT:bb.y;
+        hokdSpan=monthsSpan(bbMonth,ykt2*12+12);
+      }else{
+        ok=false;
+        const rs=[];
+        if(!recs)rs.push(otherNnt?'TMS có MST NPT này nhưng đăng ký cho NNT khác':'không có trên TMS');
+        if(!closedOk)rs.push(closeNote);
+        reason='NPT là hộ CNKD: '+rs.join('; ');
       }
     }
     // Số tháng đủ ĐK NPT = NHỎ NHẤT trong: (1) PL3 ct15-ct16; (2) TMS liên tục đã
@@ -2596,7 +2613,7 @@ Q('btnNpt').onclick=()=>{
         if(n=fi(['Mã số thuế']))p1mstUq=n;
       }
       const uqMap=buildUqMap(pl1Mat,p1H,p1mstUq,p1uq);
-      const rc=reconcilePL3(pl3Mat,p3H,{mst_nnt:p3nnt,ten_npt:p3ten,mst_npt:p3npt,tu_thang:p3tu,den_thang:p3den,tu_ngay:Q('p3_tungay').value,den_ngay:Q('p3_dengay').value},lk,hokdMap,uqMap,{year:(()=>{const y=parseInt(Q('p1_year').value,10);return (y>=2000&&y<=2100)?y:(detectDeclYear(NF25.qt)||pl3ColYear(pl3Mat,p3H));})()});
+      const rc=reconcilePL3(pl3Mat,p3H,{mst_nnt:p3nnt,ten_npt:p3ten,mst_npt:p3npt,tu_thang:p3tu,den_thang:p3den,tu_ngay:Q('p3_tungay').value,den_ngay:Q('p3_dengay').value},lk,hokdMap,uqMap,{pairKey:true,year:(()=>{const y=parseInt(Q('p1_year').value,10);return (y>=2000&&y<=2100)?y:(detectDeclYear(NF25.qt)||pl3ColYear(pl3Mat,p3H));})()});
       const yIn=parseInt(Q('p1_year').value,10);
       const yrFix=(yIn>=2000&&yIn<=2100)?yIn:null;
       let pl1=applyPL1(pl1Mat,p1H,p1mst,rc.counts,rc.totals,rc.monthsByNnt,{tntt:p1tntt,tax_payable:p1pay,uy_quyen:p1uq,withheld:p1kt,
