@@ -377,15 +377,29 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     <section id="tab-npt25" style="display:none">
       <div class="card">
         <h2>Kiểm tra người phụ thuộc — tờ khai TNCN từ năm 2025</h2>
-        <p class="muted"><b>Dành cho tờ khai 05/QTT-TNCN từ năm 2025</b>: cột "Mã số thuế" ở PL1, PL2, PL3 là số CCCD — công cụ chuyển CCCD sang MST bằng cách tra <b>tên người nộp thuế</b> trong file 2.9.1 (dùng thêm năm sinh trên CCCD để phân biệt người trùng tên), rồi kiểm tra như tab "Kiểm tra NPT". Bước 1: tra NPT trên TMS (theo MST NPT, hoặc MST NNT + tên NPT) và điền kỳ giảm trừ TMS vào Phụ lục 3. Bước 2: so kỳ kê khai với kỳ TMS → TRUE/FALSE. Bước 3: cộng NPT TRUE theo MST NNT vào cột cuối Phụ lục 1.</p>
+        <div class="card" style="background:#f8f9fa">
+          <h3 style="margin-top:0">Bước 1 — Chuyển CCCD → MST</h3>
+          <p class="muted">Cột "Mã số thuế" ở PL1, PL2, PL3 của tờ khai từ 2025 là số CCCD. Công cụ tra <b>tên người nộp thuế</b> trong file 2.9.1 (dùng thêm số CMND / năm sinh trên CCCD để phân biệt người trùng tên); không tìm thấy thì tra trong <b>tờ khai TNCN năm 2024</b> (theo số CCCD, rồi theo tên). Tải file đã chuyển về, kiểm tra và bổ sung MST còn thiếu/sai, rồi dùng file đó ở Bước 2.</p>
+          <div class="row2">
+            <label class="fld"><span>📄 Tờ khai TNCN từ 2025 (PL 05-1, 05-2, 05-3)</span><input type="file" id="f_cv_qt_25" accept=".xlsx,.xls"></label>
+            <label class="fld"><span>🪪 File 2.9.1 chuyển CCCD sang MST</span><input type="file" id="f_cv_291_25" accept=".xlsx,.xls"></label>
+            <label class="fld"><span>📄 Tờ khai TNCN năm 2024 (tra MST khi không có trên 2.9.1)</span><input type="file" id="f_cv_2024_25" accept=".xlsx,.xls"></label>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <button class="btn pri" id="btnCv_25" disabled>🔁 Chuyển CCCD → MST</button>
+            <button class="btn" id="btnCvDl_25" disabled>⬇️ Tải tờ khai đã chuyển CCCD → MST</button>
+          </div>
+          <div id="cvMsg_25"></div>
+          <div class="tblwrap" id="cvPreview_25" style="margin-top:8px;display:none"></div>
+        </div>
+        <h3>Bước 2 — Kiểm tra NPT (dùng tờ khai ĐÃ chuyển CCCD → MST ở Bước 1)</h3>
+        <p class="muted">(1) Tra NPT trên TMS (theo MST NPT, hoặc MST NNT + tên NPT) và điền kỳ giảm trừ TMS vào Phụ lục 3. (2) So kỳ kê khai với kỳ TMS → TRUE/FALSE. (3) Cộng NPT TRUE theo MST NNT vào cột cuối Phụ lục 1.</p>
         <div class="row2">
           <label class="fld"><span>📄 File quyết toán TNCN (chứa PL 05-1 và 05-3)</span>
             <input type="file" id="f_npt_qt_25" accept=".xlsx,.xls"></label>
           <label class="fld"><span>🏢 File NPT từ TMS</span>
             <input type="file" id="f_npt_tms_25" accept=".xlsx,.xls"></label>
         </div>
-        <label class="fld"><span>🪪 File 2.9.1 chuyển CCCD sang MST (danh bạ NNT: Tên người nộp thuế, Mã số thuế)</span>
-          <input type="file" id="f_npt_cccd_25" accept=".xlsx,.xls"></label>
         <div class="row2">
           <label class="fld"><span>→ Sheet Phụ lục 05-3 (NPT)</span><select id="npt_pl3_sheet_25"></select></label>
           <label class="fld"><span>→ Sheet Phụ lục 05-1</span><select id="npt_pl1_sheet_25"></select></label>
@@ -423,8 +437,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
           </div>
           <div class="row2">
             <label class="fld"><span>MST NPT</span><input type="text" id="p3_mstnpt_25" value="F"></label>
-            <label class="fld"><span>Từ tháng (ct21)</span><input type="text" id="p3_tu_25" value=""></label>
-            <label class="fld"><span>Đến tháng (ct22)</span><input type="text" id="p3_den_25" value=""></label>
+            <label class="fld"><span>Từ tháng (= Thời điểm bắt đầu tính giảm trừ CT15)</span><input type="text" id="p3_tu_25" value="M"></label>
+            <label class="fld"><span>Đến tháng (= Thời điểm kết thúc tính giảm trừ CT16)</span><input type="text" id="p3_den_25" value="N"></label>
           </div>
           <div class="row2">
             <label class="fld"><span>Bắt đầu giảm trừ (ct15)</span><input type="text" id="p3_tungay_25" value="M"></label>
@@ -1656,13 +1670,47 @@ function cccdToMst(lk,name,id){
   if(!msts.length)return {mst:null,kind:'ymis',note:'Tên khớp nhưng năm sinh khác CCCD ('+y+'): '+[...new Set(cands.map(c=>c.mst+(c.by?' - '+c.by:'')))].join('; ')};
   return {mst:null,kind:'dup',note:'Trùng tên nhiều MST: '+msts.join('; ')};
 }
+// Tờ khai TNCN năm 2024 (cột MST là MST thật): tra theo số CCCD/CMND (cột 'Số CMND/CCCD/Hộ chiếu')
+// và theo tên NNT ở PL1, PL2, PL3 -> MST
+function buildTk2024Lookup(wb){
+  const byId={},byName={};
+  const add=(o,k,v)=>{if(!k)return;(o[k]=o[k]||new Set()).add(v);};
+  const isMst=v=>/^\d{10}(-\d{3})?$/.test(v);
+  for(const n of wb.SheetNames){
+    if(!/05_[123]|PL[123]/i.test(n))continue;
+    const mat=sheetMatrix(wb,n);
+    const hr=detectHeaderRow(mat,['STT','Mã số thuế','Họ và tên'],25,1);
+    const hd=(mat[hr-1]||[]).map(x=>x==null?'':x);
+    const iN=findCol(hd,['Họ và tên NNT','Họ và tên']),iM=findCol(hd,['Mã số thuế NNT','Mã số thuế']);
+    const iI=/05_3|PL3/i.test(n)?-1:findCol(hd,['Số CMND/CCCD/Hộ chiếu']);
+    if(iN<0||iM<0)continue;
+    for(const r of mat.slice(hr)){
+      const m=cleanMST(r[iM]);if(!isMst(m))continue;
+      add(byName,normName(r[iN]),m);
+      if(iI>=0){const id=String(r[iI]==null?'':r[iI]).replace(/\D/g,'').replace(/^0+/,'');if(id.length>=8)add(byId,id,m);}
+    }
+  }
+  return {byId,byName};
+}
+// Thứ tự tra: file 2.9.1 (tên + CMND/năm sinh) -> TK TNCN 2024 (số CCCD, rồi tên)
+function resolveCccdMst(lk291,lk24,name,id){
+  let r=lk291?cccdToMst(lk291,name,id):{mst:null,kind:'nf',note:'Chưa có file 2.9.1'};
+  if(r.mst||!lk24)return r;
+  const idd=String(id==null?'':id).replace(/\D/g,'').replace(/^0+/,'');
+  const a=lk24.byId[idd];
+  if(a&&a.size===1)return {mst:[...a][0],kind:'ok',via24:true,note:'Đã chuyển (theo số CCCD trên TK TNCN 2024)'};
+  const b=lk24.byName[normName(name)];
+  if(b&&b.size===1)return {mst:[...b][0],kind:'ok',via24:true,note:'Đã chuyển (theo tên trên TK TNCN 2024)'};
+  if(b&&b.size>1)return {mst:null,kind:'dup',note:r.note+'; TK 2024 trùng tên nhiều MST: '+[...b].join('; ')};
+  return {mst:null,kind:r.kind,note:r.note+'; không có trên TK TNCN 2024'};
+}
 // Thay CCCD ở cột MST bằng MST tra được; thêm 2 cột cuối 'CCCD (trước chuyển đổi)', 'Chuyển CCCD → MST'
-function convertCccdMat(mat,lk,nameLabels,mstLabels){
+function convertCccdMat(mat,resolve,nameLabels,mstLabels){
   const hr=detectHeaderRow(mat,['STT','Mã số thuế','Họ và tên'],25,1);
   const hd=(mat[hr-1]||[]).map(x=>x==null?'':x);
   const iM=findCol(hd,mstLabels),iN=findCol(hd,nameLabels);
-  const stat={total:0,ok:0,nf:0,dup:0,ymis:0};
-  if(iM<0||iN<0)return {mat,stat};
+  const stat={total:0,ok:0,nf:0,dup:0,ymis:0,via24:0},rows=[];
+  if(iM<0||iN<0)return {mat,stat,rows};
   const w=hd.length;
   const out=mat.map(r=>(r||[]).slice());
   out[hr-1]=hd.concat(['CCCD (trước chuyển đổi)','Chuyển CCCD → MST']);
@@ -1672,11 +1720,11 @@ function convertCccdMat(mat,lk,nameLabels,mstLabels){
     if(!raw||/^ct/i.test(raw)||/^ct\d/i.test(String(r[iN]||''))){r.push('','');continue;}
     if(dg.length!==12&&dg.length!==9){r.push('','Giữ nguyên (không phải số CCCD)');continue;}
     stat.total++;
-    const res=cccdToMst(lk,r[iN],raw);stat[res.kind]++;
+    const res=resolve(r[iN],raw);stat[res.kind]++;if(res.via24)stat.via24++;
     if(res.mst)r[iM]=res.mst;
-    r.push(raw,res.note);
+    r.push(raw,res.note);rows.push([r[iN],raw,res.mst||'',res.note]);
   }
-  return {mat:out,stat};
+  return {mat:out,stat,rows};
 }
 /* ===== Kiểm tra độ tuổi NPT (PL3): tuổi = năm kiểm tra - năm sinh =====
    Con < 18: Hợp lệ; con 18-22: kiểm tra thẻ sinh viên; cha > 60 / mẹ > 55 (ngoài độ tuổi lao
@@ -1734,9 +1782,11 @@ function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap,opt){
   const ix={};for(const k in c)ix[k]=resolveIndex(header,c[k]);
   const ageCols=nptAgeCols(mat,hdrRow,header);
   // thứ tự cột mới: Nguồn khớp -> TMS Từ/Đến tháng -> Hợp lệ -> Số tháng đủ ĐK NPT -> Số NPT (TRUE/Tổng kê khai) -> Lý do sai
-  const out=[header.concat(['Nguồn khớp','TMS Từ tháng','TMS Đến tháng','Hợp lệ','Số tháng đủ ĐK NPT','Số NPT (TRUE/Tổng kê khai)','Lý do sai','Tuổi NPT (năm kiểm tra - năm sinh)','Kiểm tra độ tuổi'])];
+  const out=[header.concat(['Cá nhân uỷ quyền QT thay','Độ tuổi','Kiểm tra độ tuổi','Nguồn khớp','TMS Từ tháng','TMS Đến tháng','Hợp lệ','Số tháng đủ ĐK NPT','Số NPT (TRUE/Tổng kê khai)','Lý do sai'])];
   const rowNnt=[];  // MST NNT của từng dòng dữ liệu (song song với out[1..])
-  const ratioIx=header.length+5;  // vị trí cột tỉ lệ trong mỗi dòng
+  const ratioIx=header.length+8;  // vị trí cột tỉ lệ trong mỗi dòng
+  // 'Cá nhân uỷ quyền QT thay' của NNT theo PL1 (TRUE/FALSE; trống nếu không có trên PL1)
+  const uqTxt=m=>(uqMap&&m&&Object.prototype.hasOwnProperty.call(uqMap,m))?(uqMap[m]?'TRUE':'FALSE'):'';
   const counts={},totals={},monthsByNnt={};let nTrue=0,nFalse=0;
   const yearCnt={},yearAll={};  // năm đang kiểm tra theo NNT / đếm chung
   for(const row of mat.slice(hdrRow)){
@@ -1744,7 +1794,8 @@ function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap,opt){
     const rawNnt=String(row[ix.mst_nnt]==null?'':row[ix.mst_nnt]).trim();
     const mstNpt=mstKey(row[ix.mst_npt]),mstNnt=mstKey(row[ix.mst_nnt]),name=normName(row[ix.ten_npt]);
     // bỏ qua dòng mã chỉ tiêu/trống và NPT của cá nhân KHÔNG uỷ quyền QT thay (theo PL1)
-    if(/^(ct\d+|\[\d+\])/i.test(rawNnt)||(!mstNnt&&!mstNpt&&!name)||isNonUq(uqMap,mstNnt)){out.push(base.concat(['','','','','','','','','']));rowNnt.push('');continue;}
+    if(/^(ct\d+|\[\d+\])/i.test(rawNnt)||(!mstNnt&&!mstNpt&&!name)){out.push(base.concat(['','','','','','','','','','']));rowNnt.push('');continue;}
+    if(isNonUq(uqMap,mstNnt)){out.push(base.concat([uqTxt(mstNnt),'','','','','','','','','']));rowNnt.push('');continue;}
     rowNnt.push(mstNnt);
     let recs=null,src='';
     if(mstNpt&&lk.byMst[mstNpt]){recs=lk.byMst[mstNpt];src='MST NPT';}
@@ -1824,7 +1875,7 @@ function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap,opt){
     }
     const mLabel=nMonths?String(nMonths).padStart(2,'0')+' tháng':'';
     const ageRes=nptAgeCheck(ageCols.iRel>=0?row[ageCols.iRel]:'',ageCols.iBirth>=0?row[ageCols.iBirth]:'',row[ix.ten_npt],yKT!=null?yKT:(opt.year||null));
-    out.push(base.concat([src,tf,tt,ok?'TRUE':'FALSE',mLabel,'',reason,ageRes[0],ageRes[1]]));
+    out.push(base.concat([uqTxt(mstNnt),ageRes[0],ageRes[1],src,tf,tt,ok?'TRUE':'FALSE',mLabel,'',reason]));
     if(mstNnt)totals[mstNnt]=(totals[mstNnt]||0)+1;
     if(ok){nTrue++;if(mstNnt){counts[mstNnt]=(counts[mstNnt]||0)+1;(monthsByNnt[mstNnt]=monthsByNnt[mstNnt]||[]).push(nMonths);}}else nFalse++;
   }
@@ -2424,11 +2475,39 @@ $('btnNptDl').onclick=()=>{if(NPTRES)writeWB(NPTRES,'ket_qua_doi_chieu_NPT.xlsx'
 
 /* ---- NPT tab — tờ khai TNCN từ 2025 (CCCD -> MST) ---- */
 const Q=id=>$(id+'_25');
-const NF25={qt:null,tms:null,ms:null,hokd:null,cccd:null};
-Q('f_npt_cccd').onchange=async e=>{
-  const f=e.target.files[0];if(!f){NF25.cccd=null;return;}
-  try{NF25.cccd=await readWB(f);}catch(err){alert('Lỗi đọc file: '+err.message);NF25.cccd=null;}
+const NF25={qt:null,tms:null,ms:null,hokd:null};
+/* Bước 1: chuyển CCCD -> MST (tách riêng, xuất file để người dùng kiểm tra/bổ sung) */
+const CV25={qt:null,f291:null,f2024:null,out:null,name:''};
+const cvLoad=(id,key)=>{Q(id).onchange=async e=>{const f=e.target.files[0];CV25[key]=null;
+  if(f){try{CV25[key]=await readWB(f);if(key==='qt')CV25.name=f.name.replace(/\.[^.]+$/,'');}catch(err){alert('Lỗi đọc file: '+err.message);}}
+  Q('btnCv').disabled=!(CV25.qt&&(CV25.f291||CV25.f2024));};};
+cvLoad('f_cv_qt','qt');cvLoad('f_cv_291','f291');cvLoad('f_cv_2024','f2024');
+Q('btnCv').onclick=()=>{
+  Q('cvMsg').innerHTML='<div class="muted">Đang chuyển…</div>';
+  setTimeout(()=>{
+    try{
+      const lk291=CV25.f291?buildCccdMstLookup(CV25.f291):null;
+      const lk24=CV25.f2024?buildTk2024Lookup(CV25.f2024):null;
+      const resolve=(name,id)=>resolveCccdMst(lk291,lk24,name,id);
+      const wb=CV25.qt,sheets={},stats=[],detail=[['Phụ lục','Họ và tên','CCCD','Mã số thuế sau chuyển','Ghi chú']];
+      const PL=[[/05_1|PL1/i,'PL1',['Họ và tên'],['Mã số thuế']],[/05_2|PL2/i,'PL2',['Họ và tên'],['Mã số thuế']],[/05_3|PL3/i,'PL3',['Họ và tên NNT'],['Mã số thuế NNT']]];
+      for(const n of wb.SheetNames){
+        let mat=sheetMatrix(wb,n);
+        const pl=PL.find(x=>x[0].test(n));
+        if(pl){const r=convertCccdMat(mat,resolve,pl[2],pl[3]);mat=r.mat;stats.push([pl[1],r.stat]);
+          r.rows.forEach(x=>detail.push([pl[1]].concat(x)));}
+        sheets[n]=mat;
+      }
+      sheets['Kết quả chuyển CCCD-MST']=detail;
+      CV25.out=sheets;Q('btnCvDl').disabled=false;
+      Q('cvMsg').innerHTML='<div class="okbox">'+stats.map(([k,v])=>'<b>'+k+'</b>: đã chuyển '+v.ok+'/'+v.total+(v.via24?' (trong đó theo TK 2024: '+v.via24+')':'')+(v.nf?' | không tìm thấy '+v.nf:'')+(v.dup?' | trùng tên nhiều MST '+v.dup:'')+(v.ymis?' | khác năm sinh '+v.ymis:'')).join('<br>')+'</div>'
+        +'<div class="muted">Bảng dưới liệt kê các trường hợp CHƯA chuyển được — bổ sung MST vào file đã tải về (hoặc bổ sung file 2.9.1) rồi dùng ở Bước 2.</div>';
+      const pend=[detail[0]].concat(detail.slice(1).filter(x=>!x[3]));
+      Q('cvPreview').style.display='';renderTable(Q('cvPreview'),pend,400);
+    }catch(err){Q('cvMsg').innerHTML='<div class="errbox">Lỗi: '+err.message+'</div>';CV25.out=null;}
+  },30);
 };
+Q('btnCvDl').onclick=()=>{if(CV25.out)writeWB(CV25.out,(CV25.name||'to_khai_TNCN')+'_da_chuyen_CCCD_MST.xlsx');};
 Q('f_npt_qt').onchange=async e=>{
   const f=e.target.files[0];if(!f){NF25.qt=null;return;}
   try{NF25.qt=await readWB(f);
@@ -2462,12 +2541,8 @@ Q('btnNpt').onclick=()=>{
       const auto=Q('npt_auto_hdr').checked;
       const KW=['STT','Mã số thuế','Họ và tên'];
       const tmsMat=sheetMatrix(NF25.tms,Q('npt_tms_sheet').value);
-      // Chuyển CCCD -> MST (tra tên NNT trong file 2.9.1) trước khi kiểm tra như tab NPT
-      const cccdLk=NF25.cccd?buildCccdMstLookup(NF25.cccd):null;
-      const cvStat={};
-      const conv=(mat,label,nameL,mstL)=>{if(!cccdLk)return mat;const r=convertCccdMat(mat,cccdLk,nameL,mstL);cvStat[label]=r.stat;return r.mat;};
-      const pl3Mat=conv(sheetMatrix(NF25.qt,Q('npt_pl3_sheet').value),'PL3',['Họ và tên NNT'],['Mã số thuế NNT']);
-      const pl1Mat=conv(sheetMatrix(NF25.qt,Q('npt_pl1_sheet').value),'PL1',['Họ và tên'],['Mã số thuế']);
+      const pl3Mat=sheetMatrix(NF25.qt,Q('npt_pl3_sheet').value);
+      const pl1Mat=sheetMatrix(NF25.qt,Q('npt_pl1_sheet').value);
       const tmH=auto?detectHeaderRow(tmsMat,['Tên NPT','MST NPT','Từ tháng'],25,+Q('tm_hdr').value||1):(+Q('tm_hdr').value||1);
       const p3H=auto?detectHeaderRow(pl3Mat,KW,25,+Q('p3_hdr').value||1):(+Q('p3_hdr').value||1);
       const p1H=auto?detectHeaderRow(pl1Mat,KW,25,+Q('p1_hdr').value||1):(+Q('p1_hdr').value||1);
@@ -2479,6 +2554,8 @@ Q('btnNpt').onclick=()=>{
         hokdMap=buildHokd(hkMat,hkH,{mst:Q('hokd_mst').value,bb:Q('hokd_bb').value});
       }
       let p3nnt=Q('p3_mstnnt').value,p3ten=Q('p3_ten').value,p3npt=Q('p3_mstnpt').value,p3tu=Q('p3_tu').value,p3den=Q('p3_den').value,p1mst=Q('p1_mst').value;
+      // TK từ 2025: Từ tháng = CT15, Đến tháng = CT16 (ô để trống thì lấy ô Bắt đầu/Kết thúc giảm trừ)
+      if(!String(p3tu).trim())p3tu=Q('p3_tungay').value;if(!String(p3den).trim())p3den=Q('p3_dengay').value;
       let p1tntt=Q('p1_tntt').value,p1pay=Q('p1_pay').value,p1uq=Q('p1_uq').value,p1kt=Q('p1_kt').value;
       // Luôn dò cột theo TÊN (chỉ ghi đè khi tìm thấy; nếu không thì giữ chữ cái nhập tay)
       // -> đúng cho mọi bố cục file, không phụ thuộc ô 'Tự động dò dòng tiêu đề'.
@@ -2529,7 +2606,7 @@ Q('btnNpt').onclick=()=>{
       try{
         const pl2Sheet=Q('npt_pl2_sheet').value;
         if(pl2Sheet){
-          const pl2Mat=conv(sheetMatrix(NF25.qt,pl2Sheet),'PL2',['Họ và tên'],['Mã số thuế']);
+          const pl2Mat=sheetMatrix(NF25.qt,pl2Sheet);
           // PL2 tờ khai 2025: dò cột theo tên tiêu đề (có thêm cột ct14.1)
           {const h2=pl2Mat[(auto?detectHeaderRow(pl2Mat,KW,25,+Q('p2_hdr').value||1):(+Q('p2_hdr').value||1))-1]||[];const fc=l=>{const i=h2.findIndex(x=>normName(x)===normName(l));return i>=0?i+1:null;};let n;
             if(n=fc('Thu nhập chịu thuế'))Q('p2_income').dataset.auto=n;if(n=fc('Cá nhân không cư trú'))Q('p2_nonres').dataset.auto=n;if(n=fc('Số thuế TNCN đã khấu trừ'))Q('p2_withheld').dataset.auto=n;}
@@ -2551,7 +2628,6 @@ Q('btnNpt').onclick=()=>{
             .concat(Q('p3_dengay').value?[['Kết thúc giảm trừ',ci(pl3Mat,p3H,Q('p3_dengay').value)]]:[])
             .concat([['Ngày sinh NPT',rc.ageCols.iBirth>=0?ci(pl3Mat,p3H,rc.ageCols.iBirth+1):ci(pl3Mat,p3H,'')],['Quan hệ',rc.ageCols.iRel>=0?ci(pl3Mat,p3H,rc.ageCols.iRel+1):ci(pl3Mat,p3H,'')]])),
           line('TMS',tmH,[['MST NNT',ci(tmsMat,tmH,Q('tm_mstnnt').value)],['MST NPT',ci(tmsMat,tmH,Q('tm_mstnpt').value)],['Tên NPT',ci(tmsMat,tmH,Q('tm_ten').value)],['Từ tháng',ci(tmsMat,tmH,Q('tm_tu').value)],['Đến tháng',ci(tmsMat,tmH,Q('tm_den').value)]]),
-          (cccdLk?'<div><b>Chuyển CCCD → MST (file 2.9.1)</b>: '+Object.entries(cvStat).map(([k,v])=>esc(k)+': đã chuyển '+v.ok+'/'+v.total+(v.nf?' | không tìm thấy tên '+v.nf:'')+(v.dup?' | trùng tên '+v.dup:'')+(v.ymis?' | khác năm sinh '+v.ymis:'')).join(' — ')+'</div>':'<div><b style="color:#9a5b0a">Chưa tải file 2.9.1 — giữ nguyên CCCD, không chuyển sang MST</b></div>')+
           '<div><b>Năm kiểm tra (biểu thuế TNCN)</b>: '+yTxt+(uqMap?'':' | <b style="color:#9a5b0a">không đọc được cột uỷ quyền — coi như tất cả là cá nhân uỷ quyền</b>')+'</div>'
         ];
         Q('nptMsg').innerHTML='<div class="muted" style="border:1px dashed #ced4da;border-radius:8px;padding:8px 10px;margin:8px 0;line-height:1.6">🔎 <b>Cột đã dùng</b> — kiểm tra nhanh nếu kết quả bất thường:'+d.join('')+'</div>';
