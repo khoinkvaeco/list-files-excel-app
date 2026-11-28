@@ -1835,10 +1835,13 @@ function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap,opt){
         // -> hiểu = tháng 12 năm đang kiểm tra; có dữ liệu thì dùng đúng dữ liệu đó.
         const resFrom=r=>r.from!=null?r.from:(yKT*12+1);
         const resTo=r=>r.to!=null?r.to:(yKT*12+12);
-        for(const r of recs){const lo=resFrom(r),hi=resTo(r);if(dFrom>=lo&&dEnd<=hi){ok=true;matchedLo=lo;matchedHi=hi;break;}}
+        // Gộp các kỳ TMS liên tục (kỳ sau bắt đầu ngay tháng kế tiếp hoặc chồng lên kỳ trước) thành 1 kỳ:
+        // vd 06/2024-05/2025 và 06/2025-12/2025 -> 06/2024-12/2025
+        const ivs=recs.map(r=>[resFrom(r),resTo(r)]).sort((a,b)=>a[0]-b[0]);
+        const merged=[];for(const [lo,hi] of ivs){const l=merged[merged.length-1];if(l&&lo<=l[1]+1)l[1]=Math.max(l[1],hi);else merged.push([lo,hi]);}
+        for(const [lo,hi] of merged){if(dFrom>=lo&&dEnd<=hi){ok=true;matchedLo=lo;matchedHi=hi;break;}}
         if(!ok){
-          for(const r of recs){
-            const lo=resFrom(r),hi=resTo(r);
+          for(const [lo,hi] of merged){
             if(dFrom<lo)why.push(`Kê khai từ ${fmtMonth(dFrom)} trước kỳ TMS (${fmtMonth(lo)})`);
             if(dFrom>hi)why.push(`Kê khai từ ${fmtMonth(dFrom)} sau kỳ TMS (${fmtMonth(hi)})`);
           }
