@@ -1901,7 +1901,7 @@ function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap,opt){
       if(hokdSpan!=null)spans.push(hokdSpan);
       nMonths=spans.length?Math.min(...spans):monthsSpan(dFrom,dTo);
     }
-    const mLabel=nMonths?String(nMonths).padStart(2,'0')+' tháng':'';
+    const mLabel=(nMonths&&nMonths<12)?String(nMonths).padStart(2,'0')+' tháng':'';   // chỉ ghi khi < 12 tháng
     const ageRes=nptAgeCheck(ageCols.iRel>=0?row[ageCols.iRel]:'',ageCols.iBirth>=0?row[ageCols.iBirth]:'',row[ix.ten_npt],yKT!=null?yKT:(opt.year||null));
     out.push(base.concat([uqTxt(mstNnt),ageRes[0],ageRes[1],src,tf,tt,ok?'TRUE':'FALSE',mLabel,'',reason]));
     if(mstNnt)totals[mstNnt]=(totals[mstNnt]||0)+1;
