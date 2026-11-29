@@ -2424,6 +2424,12 @@ $('btnNpt').onclick=()=>{
         if(c=detectColLetter(pl1Mat,['Cá nhân uỷ quyền QT thay','Cá nhân uỷ quyền quyết toán thay'],p1H))p1uq=c;
         if(c=detectColLetter(pl1Mat,['Số thuế TNCN đã khấu trừ'],p1H))p1kt=c;
       }
+      // PL3: 'Từ tháng'/'Đến tháng' (ct21/ct22) dò theo tên ở CẢ 2 chế độ — tờ khai các năm cũ (vd 2020)
+      // ghi tiêu đề là 'ct21'/'ct22' nên ô cấu hình theo tên/chữ cái lệch sẽ không đọc được kỳ kê khai.
+      {
+        const L1=detectColLetter(pl3Mat,['Từ tháng','ct21'],p3H),L2=detectColLetter(pl3Mat,['Đến tháng','ct22'],p3H);
+        if(L1)p3tu=excelColToIndex(L1);if(L2)p3den=excelColToIndex(L2);
+      }
       // Các cột kiểm tra thuế PL1: luôn ưu tiên cột có tên tiêu đề chuẩn HTKK ở CẢ 2 chế độ
       // (tránh cấu hình theo tên như 'Thu nhập' khớp nhầm 'Thu nhập chịu thuế').
       // Trả về số thứ tự cột (1-based) -> resolveIndex hiểu đúng ở mọi chế độ.
