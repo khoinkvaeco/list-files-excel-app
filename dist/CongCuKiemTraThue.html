@@ -2014,8 +2014,8 @@ function applyPL1(mat,hdrRow,mstRef,counts,totals,monthsByNnt,taxCfg){
         const cmpIx=(nonUq&&tIx.kt>=0)?tIx.kt:tIx.pay;
         const pay=Math.round(parseAmount(row[cmpIx]));
         verdict=Math.abs(pay-exp)<=1?'TRUE':'FALSE';
-        if(verdict==='FALSE'&&nonUq)
-          note='Thuế TNCN phải nộp theo công thức'+(yr?' (năm '+yr+')':'')+': '+fmtNum(exp)+'; đã khấu trừ: '+fmtNum(pay)+'; chênh lệch: '+fmtNum(pay-exp);
+        if(verdict==='FALSE')
+          note='Thuế TNCN phải nộp theo công thức'+(yr?' (năm '+yr+')':'')+': '+fmtNum(exp)+'; '+(nonUq?'đã khấu trừ':'tổng số thuế phải nộp trên tờ khai')+': '+fmtNum(pay)+'; chênh lệch: '+fmtNum(pay-exp);
       }
       out.push(base.concat([verdict,note].concat(npt)));
     }else out.push(base.concat(npt));
