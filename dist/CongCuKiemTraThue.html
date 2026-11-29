@@ -1897,7 +1897,12 @@ function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap,opt){
     if(ok){
       const spans=[];
       if(ngayFrom!=null&&ngayTo!=null)spans.push(monthsSpan(ngayFrom,ngayTo));
-      if(matchedLo!=null&&matchedHi!=null)spans.push(monthsSpan(matchedLo,matchedHi));
+      // (2) kỳ TMS đã khớp (đã gộp các kỳ nối tiếp) — chỉ tính phần nằm trong năm đang kiểm tra
+      // (vd TMS 06/2019-05/2020 không có kỳ nối tiếp -> năm 2020 đủ 5 tháng)
+      if(matchedLo!=null&&matchedHi!=null){
+        const lo2=yKT!=null?Math.max(matchedLo,yKT*12+1):matchedLo, hi2=yKT!=null?Math.min(matchedHi,yKT*12+12):matchedHi;
+        spans.push(monthsSpan(lo2,hi2));
+      }
       if(hokdSpan!=null)spans.push(hokdSpan);
       nMonths=spans.length?Math.min(...spans):monthsSpan(dFrom,dTo);
     }
