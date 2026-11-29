@@ -1840,6 +1840,14 @@ function reconcilePL3(mat,hdrRow,c,lk,hokdMap,uqMap,opt){
         const ivs=recs.map(r=>[resFrom(r),resTo(r)]).sort((a,b)=>a[0]-b[0]);
         const merged=[];for(const [lo,hi] of ivs){const l=merged[merged.length-1];if(l&&lo<=l[1]+1)l[1]=Math.max(l[1],hi);else merged.push([lo,hi]);}
         for(const [lo,hi] of merged){if(dFrom>=lo&&dEnd<=hi){ok=true;matchedLo=lo;matchedHi=hi;break;}}
+        // Kê khai từ tháng TRƯỚC kỳ TMS nhưng CÙNG NĂM (vd kê khai 07/2020, TMS từ 10/2020): coi là NPT có
+        // đăng ký trên TMS -> TRUE; số tháng đủ ĐK tính từ tháng đăng ký TMS đến cuối kỳ (tối đa tháng 12)
+        if(!ok){
+          const yr=m=>Math.floor((m-1)/12);
+          for(const [lo,hi] of merged){
+            if(dFrom<lo&&yr(dFrom)===yr(lo)&&lo<=dEnd){ok=true;matchedLo=lo;matchedHi=Math.min(hi,dEnd,yr(lo)*12+12);break;}
+          }
+        }
         if(!ok){
           for(const [lo,hi] of merged){
             if(dFrom<lo)why.push(`Kê khai từ ${fmtMonth(dFrom)} trước kỳ TMS (${fmtMonth(lo)})`);
