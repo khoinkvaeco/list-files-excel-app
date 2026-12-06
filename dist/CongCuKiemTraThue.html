@@ -83,7 +83,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 <header class="top">
   <h1>📊 Công cụ hỗ trợ kiểm tra thuế</h1>
   <p>Chạy hoàn toàn trong trình duyệt — không cần cài Python/Streamlit. Dữ liệu không rời khỏi máy bạn.</p>
-  <p id="appVersion" style="font-weight:600">Phiên bản 2026.11.28 — cập nhật ngày 28/11/2026</p>
+  <p id="appVersion" style="font-weight:600">Phiên bản 2026.12.06 — cập nhật ngày 06/12/2026</p>
 </header>
 
 <div class="wrap">
@@ -162,7 +162,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   <!-- MAIN -->
   <div class="main">
     <div class="tabs">
-      <button class="tab on" data-tab="audit">🔍 Kiểm tra bảng kê</button>
+      <button class="tab on" data-tab="audit">🔍 Kiểm tra bảng kê mua vào</button>
+      <button class="tab" data-tab="sales">📤 Kiểm tra bảng kê bán ra</button>
       <button class="tab" data-tab="xml">🔄 XML hóa đơn → Excel</button>
       <button class="tab" data-tab="xmldecl">📊 Tổng hợp tờ khai thuế nhà thầu NN</button>
       <button class="tab" data-tab="tt103">🧮 Kiểm tra tỷ lệ % TT103 (NTNN)</button>
@@ -205,6 +206,82 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         <div class="subtabs" id="sheetTabs"></div>
         <div class="muted" id="sheetInfo"></div>
         <div class="tblwrap" id="sheetPreview"></div>
+      </div>
+    </section>
+    <section id="tab-sales" style="display:none">
+      <div class="card">
+        <h2>1️⃣ Tải file lên</h2>
+        <div class="row2">
+          <label class="fld"><span>📄 File bảng kê bán ra — bắt buộc</span>
+            <input type="file" id="fs_main" accept=".xlsx,.xls,.csv"></label>
+          <label class="fld"><span>🧾 File hóa đơn điện tử bán ra — bắt buộc</span>
+            <input type="file" id="fs_einv" accept=".xlsx,.xls,.csv"></label>
+        </div>
+        <div class="row2">
+          <label class="fld" id="sMainSheetWrap" style="display:none"><span>→ Chọn sheet chứa bảng kê bán ra</span><select id="sMainSheet"></select></label>
+          <label class="fld" id="sEinvSheetWrap" style="display:none"><span>→ Chọn sheet hóa đơn điện tử</span><select id="sEinvSheet"></select></label>
+        </div>
+        <label class="fld"><span>📕 File danh mục HH-DV KHÔNG được giảm thuế GTGT (theo NĐ) — tùy chọn</span>
+          <input type="file" id="fs_vatcat" accept=".xlsx,.xls"></label>
+        <p class="hint">Đối chiếu từng hóa đơn trên bảng kê bán ra với hóa đơn điện tử bán ra theo <b>số hóa đơn + ngày hóa đơn</b>: trạng thái hóa đơn, tổng tiền thuế, chênh lệch; liệt kê hóa đơn điện tử chưa kê khai. Cột <b>Check 10%, 8%</b> kiểm tra như bảng kê mua vào (nạp file danh mục để đối chiếu đúng Nghị định theo ngày hóa đơn).</p>
+        <details><summary>⚙️ Cấu hình cột</summary><div class="body">
+          <label class="fld"><span>Kiểu chỉ định cột</span>
+            <select id="s_col_mode">
+              <option value="letter">Theo chữ cái cột Excel (A, B, C…)</option>
+              <option value="name">Theo tên tiêu đề</option>
+            </select></label>
+          <label class="fld" style="flex-direction:row;align-items:center;gap:6px;margin:6px 0">
+            <input type="checkbox" id="s_auto" checked style="width:auto">
+            <span>🔎 Tự dò dòng tiêu đề và cột theo tên tiêu đề (không dò được mới dùng ô cấu hình bên dưới)</span></label>
+          <h3>Bảng kê bán ra</h3>
+          <div class="row2">
+            <label class="fld"><span>Dòng tiêu đề</span><input type="number" id="s_m_hdr" min="1" value="6"></label>
+            <label class="fld"><span>Số hóa đơn</span><input type="text" id="s_m_no" value="B"></label>
+            <label class="fld"><span>Ngày hóa đơn</span><input type="text" id="s_m_date" value="C"></label>
+          </div>
+          <div class="row2">
+            <label class="fld"><span>MST người mua</span><input type="text" id="s_m_mst" value="D"></label>
+            <label class="fld"><span>Tên người mua</span><input type="text" id="s_m_buyer" value="E"></label>
+            <label class="fld"><span>Tên hàng hóa</span><input type="text" id="s_m_goods" value="G"></label>
+          </div>
+          <div class="row2">
+            <label class="fld"><span>Doanh thu chưa thuế</span><input type="text" id="s_m_pre" value="H"></label>
+            <label class="fld"><span>Thuế GTGT</span><input type="text" id="s_m_vat" value="J"></label>
+          </div>
+          <h3>Hóa đơn điện tử bán ra</h3>
+          <div class="row2">
+            <label class="fld"><span>Dòng tiêu đề</span><input type="number" id="s_e_hdr" min="1" value="4"></label>
+            <label class="fld"><span>Ký hiệu hóa đơn</span><input type="text" id="s_e_sym" value="D"></label>
+            <label class="fld"><span>Số hóa đơn</span><input type="text" id="s_e_no" value="E"></label>
+          </div>
+          <div class="row2">
+            <label class="fld"><span>Ngày lập</span><input type="text" id="s_e_date" value="F"></label>
+            <label class="fld"><span>MST người mua</span><input type="text" id="s_e_mst" value="I"></label>
+            <label class="fld"><span>Tên người mua</span><input type="text" id="s_e_buyer" value="J"></label>
+          </div>
+          <div class="row2">
+            <label class="fld"><span>Tổng tiền chưa thuế</span><input type="text" id="s_e_pre" value="L"></label>
+            <label class="fld"><span>Tổng tiền thuế</span><input type="text" id="s_e_tax" value="M"></label>
+            <label class="fld"><span>Trạng thái hóa đơn</span><input type="text" id="s_e_status" value="S"></label>
+          </div>
+        </div></details>
+      </div>
+      <div class="card">
+        <h2>2️⃣ Chạy kiểm tra</h2>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <button class="btn pri" id="btnSalesRun" disabled>▶️ Bắt đầu kiểm tra</button>
+          <button class="btn" id="btnSalesSaveCfg">💾 Lưu cấu hình cột</button>
+          <span id="salesCfgNote" class="okbox" style="display:none">✅ Đã lưu cấu hình cột.</span>
+        </div>
+        <div id="salesMsg"></div>
+      </div>
+      <div class="card" id="salesResult" style="display:none">
+        <h2>3️⃣ Kết quả</h2>
+        <div class="metrics" id="salesMetrics"></div>
+        <button class="btn pri" id="btnSalesDl">⬇️ Tải file Excel kết quả (nhiều sheet)</button>
+        <div class="subtabs" id="salesTabs"></div>
+        <div class="muted" id="salesInfo"></div>
+        <div class="tblwrap" id="salesPreview"></div>
       </div>
     </section>
 
@@ -1235,6 +1312,129 @@ function buildSheets(recs,origHeader,cfg,meta){
   return {sheets,summary};
 }
 
+/* ================= KIỂM TRA BẢNG KÊ BÁN RA (đối chiếu HĐĐT bán ra theo số HĐ + ngày HĐ) ================= */
+// cột: dò theo tên tiêu đề trước (nếu bật), không thấy thì dùng ô cấu hình (chữ cái / tên)
+function salesCols(header,cands,cfgRefs,auto){
+  const ix={};
+  for(const k in cfgRefs){
+    let i=auto&&cands[k]?findCol(header,cands[k]):-1;
+    if(i<0&&cfgRefs[k])i=resolveIndex(header,cfgRefs[k]);
+    ix[k]=i;
+  }
+  return ix;
+}
+const SALES_BK_CANDS={no:['Số hóa đơn','Invoice No.','Invoice No'],date:['Ngày hóa đơn','Ngày lập','Invoice date'],
+  mst:['MST người mua','Mã số thuế người mua','Tax code'],buyer:['Tên người mua','Customer'],goods:['Mặt hàng','Tên hàng hóa, dịch vụ','Tên hàng hóa','Description'],
+  pre:['Doanh thu chưa có thuế GTGT','Doanh số bán chưa có thuế','Giá trị HHDV chưa có thuế','Amount'],vat:['Thuế GTGT','VAT amount']};
+const SALES_EI_CANDS={sym:['Ký hiệu hóa đơn'],no:['Số hóa đơn'],date:['Ngày lập','Ngày hóa đơn'],mst:['MST người mua'],buyer:['Tên người mua'],
+  pre:['Tổng tiền chưa thuế'],tax:['Tổng tiền thuế'],status:['Trạng thái hóa đơn']};
+function runSalesAudit(bkWb,bkSheet,eiWb,eiSheet,cfg,vatCatWb){
+  const NOTF='Không tìm thấy trên HĐĐT',OUTR='Ngoài kỳ dữ liệu HĐĐT',DMIS='Khớp số HĐ nhưng lệch ngày',NODT='Bảng kê thiếu ngày HĐ',NODTM='Bảng kê thiếu ngày HĐ - khớp theo số HĐ';
+  // --- HĐĐT bán ra ---
+  const em=sheetMatrix(eiWb,eiSheet);
+  const eh=cfg.auto?detectHeaderRow(em,['Số hóa đơn','Ngày lập','Tổng tiền thuế','Trạng thái hóa đơn'],30,cfg.e.hdr):cfg.e.hdr;
+  const eHeader=(em[eh-1]||[]).map(x=>x==null?'':x);
+  const ei=salesCols(eHeader,SALES_EI_CANDS,cfg.e.cols,cfg.auto);
+  if(ei.no<0||ei.date<0)throw new Error('File HĐĐT: không tìm thấy cột Số hóa đơn / Ngày lập (dòng tiêu đề '+eh+').');
+  const eRecs=[],eByKey={},eByNo={};let eMin=null,eMax=null;
+  for(const row of em.slice(eh)){
+    const no=stripZeros(row[ei.no]);const dd=parseDate(row[ei.date]);if(!no||!dd)continue;
+    const r={row,no,dd,sym:ei.sym>=0?String(row[ei.sym]==null?'':row[ei.sym]).trim():'',mst:ei.mst>=0?cleanMST(row[ei.mst]):'',
+      buyer:ei.buyer>=0?String(row[ei.buyer]==null?'':row[ei.buyer]).trim():'',pre:ei.pre>=0?parseAmount(row[ei.pre]):null,
+      tax:ei.tax>=0?parseAmount(row[ei.tax]):null,status:ei.status>=0?String(row[ei.status]==null?'':row[ei.status]).trim():'',used:false};
+    eRecs.push(r);(eByKey[no+'|'+dkey(dd)]=eByKey[no+'|'+dkey(dd)]||[]).push(r);(eByNo[no]=eByNo[no]||[]).push(r);
+    const k=dd.y*10000+dd.m*100+dd.d;if(eMin==null||k<eMin)eMin=k;if(eMax==null||k>eMax)eMax=k;
+  }
+  // --- Bảng kê bán ra ---
+  const bm=sheetMatrix(bkWb,bkSheet);
+  const bh=cfg.auto?detectHeaderRow(bm,['Số hóa đơn','Ngày hóa đơn','Thuế GTGT','Invoice No.','Invoice date','VAT amount','Tax code','Mặt hàng'],30,cfg.m.hdr):cfg.m.hdr;
+  const bHeader=(bm[bh-1]||[]).map(x=>x==null?'':x);
+  const bi=salesCols(bHeader,SALES_BK_CANDS,cfg.m.cols,cfg.auto);
+  const miss=['no','date','pre','vat'].filter(k=>bi[k]<0);
+  if(miss.length)throw new Error('Bảng kê bán ra: không tìm thấy cột '+miss.map(k=>({no:'Số hóa đơn',date:'Ngày hóa đơn',pre:'Doanh thu chưa thuế',vat:'Thuế GTGT'}[k])).join(', ')+' (dòng tiêu đề '+bh+').');
+  let lastCol=bHeader.length;
+  const recs=[];
+  for(const row of bm.slice(bh)){
+    const no=stripZeros(row[bi.no]);if(!no)continue;
+    const dd=parseDate(row[bi.date]);
+    recs.push({row,no,dd,mst:bi.mst>=0?cleanMST(row[bi.mst]):'',buyer:bi.buyer>=0?String(row[bi.buyer]==null?'':row[bi.buyer]).trim():'',
+      goods:bi.goods>=0?row[bi.goods]:'',pre:parseAmount(row[bi.pre]),vat:parseAmount(row[bi.vat])});
+    lastCol=Math.max(lastCol,(row||[]).length);
+  }
+  const FROMK=+String(cfg.einvFrom||'2022-01-01').replace(/-/g,'');
+  for(const r of recs){
+    r.eStatus='';r.eDate='';r.eTax=null;r.ePre=null;r.eSym='';
+    const k=r.dd?r.dd.y*10000+r.dd.m*100+r.dd.d:null;
+    const hit=r.dd?eByKey[r.no+'|'+dkey(r.dd)]:null;
+    if(hit){
+      hit.forEach(e=>e.used=true);
+      r.eStatus=hit.map(e=>e.status).join('; ');r.eDate=ddmy(hit[0].dd);r.eSym=hit.map(e=>e.sym).join('; ');
+      r.eTax=hit.reduce((a,e)=>a+(e.tax||0),0);r.ePre=hit.reduce((a,e)=>a+(e.pre||0),0);
+      r.group=classifyStatus(hit[0].status,cfg.invoiceStatus,NOTF);
+      if(hit.length>1)r.note=hit.length+' HĐĐT cùng số + ngày (ký hiệu '+r.eSym+')';
+    }else if(k==null){
+      // bảng kê để trống ngày HĐ: khớp theo số HĐ nếu số đó chỉ có 1 HĐĐT
+      const c=eByNo[r.no]||[];
+      if(c.length===1){const e=c[0];e.used=true;r.group=NODTM;r.eStatus=e.status;r.eDate=ddmy(e.dd);r.eSym=e.sym;r.eTax=e.tax;r.ePre=e.pre;r.matchNo=true;}
+      else{r.group=NODT;if(c.length>1){r.note='Số HĐ có '+c.length+' HĐĐT: '+c.map(e=>e.sym+' '+ddmy(e.dd)).join('; ');}}
+    }else if(k<FROMK||(eMin!=null&&(k<eMin||k>eMax))){r.group=OUTR;}
+    else if(eByNo[r.no]){const c=eByNo[r.no];r.group=DMIS;r.eDate=c.map(e=>ddmy(e.dd)).join('; ');r.eStatus=c.map(e=>e.status).join('; ');r.eSym=c.map(e=>e.sym).join('; ');}
+    else r.group=NOTF;
+  }
+  // chênh lệch tiền thuế / doanh thu theo TỪNG HÓA ĐƠN (cộng các dòng cùng số + ngày trên bảng kê)
+  const inv={};recs.forEach(r=>{const k=r.no+'|'+(r.dd?dkey(r.dd):'nodate');(inv[k]=inv[k]||{vat:0,pre:0,recs:[]});inv[k].vat+=r.vat;inv[k].pre+=r.pre;inv[k].recs.push(r);});
+  for(const k in inv){const o=inv[k],r0=o.recs[0];o.recs.forEach(r=>{r.sumVat=Math.round(o.vat);r.sumPre=Math.round(o.pre);
+    r.chenh=r0.eTax==null||r0.group===DMIS?null:Math.round(r0.eTax-o.vat);r.chenhPre=r0.ePre==null||r0.group===DMIS?null:Math.round(r0.ePre-o.pre);});}
+  // Check 10%, 8% (như bảng kê mua vào)
+  const cats=buildVatCatalog(vatCatWb,cfg.periodSheetHint||[]);
+  for(const r of recs)r.check=vatCheck(r.dd,r.pre,r.vat,r.goods,cfg.reducedPeriods,cfg.exclude,cats);
+  // --- kết xuất ---
+  const sheets={},summary={};
+  const hdr=bHeader.slice(0,lastCol);while(hdr.length<lastCol)hdr.push('');
+  const add=['Tra HĐĐT','Trạng thái hóa đơn','Ký hiệu HĐĐT','Ngày trên HĐĐT','Tổng tiền chưa thuế (HĐĐT)','Tổng tiền thuế (HĐĐT)','Tổng doanh thu trên bảng kê (cùng số HĐ, ngày)','Tổng tiền thuế trên bảng kê (cùng số HĐ, ngày)','Chênh lệch tiền chưa thuế (HĐĐT - Bảng kê)','Chênh lệch tiền thuế (HĐĐT - Bảng kê)','Ghi chú','Check 10%, 8%'];
+  const n=v=>v==null?'':v;
+  const ext=r=>[r.group,r.eStatus,r.eSym,r.eDate,n(r.ePre),n(r.eTax),r.sumPre,r.sumVat,n(r.chenhPre),n(r.chenh),r.note||'',r.check||''];
+  const bxl=[hdr.concat(add)];recs.forEach(r=>{const b=hdr.map((_,j)=>r.row[j]==null?'':r.row[j]);bxl.push(b.concat(ext(r)));});
+  const CORE=['Số hóa đơn','Ngày hóa đơn','MST người mua','Tên người mua','Tên hàng hóa dịch vụ','Doanh thu chưa thuế','Thuế GTGT'];
+  const detail=(test,extra)=>{const o=[CORE.concat(extra.map(e=>e[0]))];recs.forEach(r=>{if(test(r))o.push([r.no,ddmy(r.dd),r.mst,r.buyer,r.goods==null?'':r.goods,r.pre,r.vat].concat(extra.map(e=>e[1](r))));});return o;};
+  const badSet=new Set(Object.keys(cfg.invoiceStatus));
+  const cnt=t=>{const s=new Set();let p=0,v=0;recs.forEach(r=>{if(t(r)){s.add(r.no+'|'+(r.dd?dkey(r.dd):'nodate'));p+=r.pre;v+=r.vat;}});return [s.size,Math.round(p),Math.round(v)];};
+  // HĐĐT chưa kê khai (trong khoảng ngày của bảng kê)
+  let bMin=null,bMax=null;recs.forEach(r=>{const d=r.dd||(r.matchNo&&r.eDate?parseDate(r.eDate):null);if(!d)return;const k=d.y*10000+d.m*100+d.d;if(bMin==null||k<bMin)bMin=k;if(bMax==null||k>bMax)bMax=k;});
+  const unused=eRecs.filter(e=>!e.used&&!(eByNo[e.no]&&recs.some(r=>r.no===e.no&&r.group===DMIS))).filter(e=>{const k=e.dd.y*10000+e.dd.m*100+e.dd.d;return bMin!=null&&k>=bMin&&k<=bMax;});
+  const kq=[['Chỉ tiêu','Số hóa đơn','Doanh thu chưa thuế','Thuế GTGT','Giải thích']];
+  const line=(lbl,t,why)=>{const c=cnt(t);kq.push([lbl].concat(c,[why]));summary[lbl]=c[0];};
+  line('Bảng kê bán ra (tổng)',()=>true,'Toàn bộ hóa đơn trên bảng kê bán ra');
+  line('HĐ khớp HĐĐT (số + ngày)',r=>!!r.eDate&&r.group!==DMIS&&!r.matchNo,'Có trên HĐĐT bán ra, đúng số và ngày hóa đơn');
+  line('HĐ sai trạng thái (bị thay thế / xóa bỏ)',r=>badSet.has(r.group),'HĐĐT đã bị thay thế / xóa bỏ, hủy bỏ nhưng vẫn kê khai');
+  line(DMIS,r=>r.group===DMIS,'Có số HĐ trên HĐĐT nhưng ngày hóa đơn khác');
+  line(NODTM,r=>r.group===NODTM,'Bảng kê để trống ngày hóa đơn; số HĐ chỉ có 1 HĐĐT nên khớp theo số (xem Ngày trên HĐĐT)');
+  line(NODT,r=>r.group===NODT,'Bảng kê để trống ngày hóa đơn và không khớp được theo số HĐ');
+  line(NOTF,r=>r.group===NOTF,'Trong kỳ dữ liệu HĐĐT nhưng không có số + ngày tương ứng');
+  line(OUTR,r=>r.group===OUTR,'Ngày HĐ trước 01/01/2022 hoặc ngoài khoảng ngày của file HĐĐT');
+  line('HĐ chênh lệch tiền thuế',r=>r.chenh!=null&&Math.abs(r.chenh)>0.5,'Tổng tiền thuế HĐĐT khác tổng thuế GTGT các dòng cùng số + ngày trên bảng kê');
+  line('Rà soát thuế suất 10%/8%',r=>/SAI|rà lại/.test(r.check||''),'Từ kiểm tra thuế suất theo ngày HĐ + nhóm hàng (như bảng kê mua vào)');
+  kq.push(['HĐĐT bán ra chưa kê khai (trong khoảng ngày của bảng kê)',unused.length,Math.round(unused.reduce((a,e)=>a+(e.pre||0),0)),Math.round(unused.reduce((a,e)=>a+(e.tax||0),0)),'Có trên HĐĐT bán ra nhưng không có trên bảng kê (theo số + ngày)']);
+  summary['HĐĐT bán ra chưa kê khai']=unused.length;
+  sheets['KQ rà soát']=kq;
+  sheets['Bảng kê bán ra đã xử lý']=bxl;
+  const ST=['Trạng thái hóa đơn',r=>r.eStatus];
+  sheets['HĐ sai trạng thái']=detail(r=>badSet.has(r.group),[['Nhóm trạng thái',r=>r.group],ST,['Tổng tiền thuế (HĐĐT)',r=>n(r.eTax)]]);
+  sheets['HĐ không tìm thấy trên HĐĐT']=detail(r=>r.group===NOTF,[['Kết quả tra HĐĐT',r=>r.group]]);
+  sheets['HĐ lệch ngày với HĐĐT']=detail(r=>r.group===DMIS,[['Kết quả tra HĐĐT',r=>r.group],['Ngày trên HĐĐT',r=>r.eDate],ST]);
+  sheets['HĐ ngoài kỳ dữ liệu HĐĐT']=detail(r=>r.group===OUTR,[['Kết quả tra HĐĐT',r=>r.group]]);
+  sheets['HĐ thiếu ngày trên bảng kê']=detail(r=>r.group===NODT||r.group===NODTM,[['Kết quả tra HĐĐT',r=>r.group],['Ngày trên HĐĐT',r=>r.eDate],ST,['Ghi chú',r=>r.note||'']]);
+  sheets['Chênh lệch tiền thuế']=detail(r=>r.chenh!=null&&Math.abs(r.chenh)>0.5,[ST,['Tổng tiền thuế (HĐĐT)',r=>n(r.eTax)],['Tổng tiền thuế trên bảng kê (cùng số HĐ, ngày)',r=>r.sumVat],['Chênh lệch (HĐĐT - Bảng kê)',r=>r.chenh]]);
+  sheets['Rà soát thuế suất 10%, 8%']=detail(r=>!!r.check,[['Check 10%, 8%',r=>r.check]]);
+  const un=[['Ký hiệu hóa đơn','Số hóa đơn','Ngày lập','MST người mua','Tên người mua','Tổng tiền chưa thuế','Tổng tiền thuế','Trạng thái hóa đơn']];
+  unused.sort((a,b)=>cmpDMY(a.dd,b.dd)).forEach(e=>un.push([e.sym,e.no,ddmy(e.dd),e.mst,e.buyer,n(e.pre),n(e.tax),e.status]));
+  sheets['HĐĐT chưa kê khai']=un;
+  const colTxt=(h,ix,labels)=>Object.keys(labels).map(k=>labels[k]+': '+(ix[k]>=0?idxToColLetter(ix[k])+' "'+h[ix[k]]+'"':'KHÔNG TÌM THẤY')).join(' | ');
+  const diag={bk:'Bảng kê (dòng tiêu đề '+bh+'): '+colTxt(bHeader,bi,{no:'Số HĐ',date:'Ngày HĐ',mst:'MST mua',buyer:'Tên mua',goods:'Mặt hàng',pre:'Doanh thu',vat:'Thuế GTGT'}),
+    ei:'HĐĐT (dòng tiêu đề '+eh+'): '+colTxt(eHeader,ei,{sym:'Ký hiệu',no:'Số HĐ',date:'Ngày lập',mst:'MST mua',pre:'Tiền chưa thuế',tax:'Tiền thuế',status:'Trạng thái'})+' | dữ liệu từ '+(eMin?String(eMin).replace(/(\d{4})(\d\d)(\d\d)/,'$3/$2/$1'):'?')+' đến '+(eMax?String(eMax).replace(/(\d{4})(\d\d)(\d\d)/,'$3/$2/$1'):'?')};
+  return {sheets,summary,diag};
+}
+
 /* ================= XML → EXCEL ================= */
 function xmlLocal(tag){return tag.includes(':')?tag.split(':').pop():tag;}
 function xmlFirst(node,names){if(!node)return null;const set=new Set(names);const walk=el=>{for(const c of el.children){if(set.has(xmlLocal(c.tagName)))return c;const r=walk(c);if(r)return r;}return null;};return walk(node);}
@@ -2167,6 +2367,8 @@ const CFG2_IDS=[
   'p1_hdr','p1_mst','p1_tntt','p1_pay','p1_uq','p1_kt',
   'p2_hdr','p2_income','p2_nonres','p2_withheld',
   'hokd_hdr','hokd_mst','hokd_bb','ms_hdr',
+  // Kiểm tra bảng kê bán ra
+  's_col_mode','s_auto','s_m_hdr','s_m_no','s_m_date','s_m_mst','s_m_buyer','s_m_goods','s_m_pre','s_m_vat','s_e_hdr','s_e_sym','s_e_no','s_e_date','s_e_mst','s_e_buyer','s_e_pre','s_e_tax','s_e_status',
   // Kiểm tra NPT từ 2025
   'npt_col_mode_25','npt_auto_hdr_25','p3_hdr_25','p3_mstnnt_25','p3_ten_25','p3_mstnpt_25','p3_tu_25','p3_den_25','p3_tungay_25','p3_dengay_25','tm_hdr_25','tm_mstnnt_25','tm_ten_25','tm_mstnpt_25','tm_tu_25','tm_den_25','p1_hdr_25','p1_mst_25','p1_tntt_25','p1_pay_25','p1_uq_25','p1_kt_25','p2_hdr_25','p2_income_25','p2_nonres_25','p2_withheld_25','hokd_hdr_25','hokd_mst_25','hokd_bb_25','ms_hdr_25'
 ];
@@ -2188,7 +2390,7 @@ $('btnMergeSaveCfg').onclick=()=>{cfg2Save();flashNote('mergeCfgNote');};
 /* Tabs */
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');
-  ['audit','xml','xmldecl','tt103','merge','npt','npt25'].forEach(n=>$('tab-'+n).style.display=n===t.dataset.tab?'':'none');
+  ['audit','sales','xml','xmldecl','tt103','merge','npt','npt25'].forEach(n=>$('tab-'+n).style.display=n===t.dataset.tab?'':'none');
 });
 
 /* ---- Tải file (audit) ---- */
@@ -2692,6 +2894,43 @@ Q('btnNpt').onclick=()=>{
   },30);
 };
 Q('btnNptDl').onclick=()=>{if(NPTRES25)writeWB(NPTRES25,'ket_qua_doi_chieu_NPT_2025.xlsx');};
+
+/* ---- Kiểm tra bảng kê bán ra ---- */
+const FS={main:null,einv:null,vatcat:null};let SALESRES=null;
+const salesSheetSel=(wrapId,selId,wb,prefer)=>{const sel=$(selId);sel.innerHTML='';wb.SheetNames.forEach(n=>{const o=document.createElement('option');o.value=o.textContent=n;sel.appendChild(o);});
+  let i=wb.SheetNames.findIndex(n=>prefer.test(n));sel.selectedIndex=i<0?0:i;$(wrapId).style.display=wb.SheetNames.length>1?'':'none';};
+const salesLoad=(id,key)=>{$(id).onchange=async e=>{const f=e.target.files[0];FS[key]=null;
+  if(f){try{FS[key]=await readWB(f);
+    if(key==='main')salesSheetSel('sMainSheetWrap','sMainSheet',FS.main,/b[aá]n ra|bkbr|bk/i);
+    if(key==='einv')salesSheetSel('sEinvSheetWrap','sEinvSheet',FS.einv,/t[oổ]ng h[oợ]p/i);
+  }catch(err){alert('Lỗi đọc file: '+err.message);}}
+  $('btnSalesRun').disabled=!(FS.main&&FS.einv);};};
+salesLoad('fs_main','main');salesLoad('fs_einv','einv');salesLoad('fs_vatcat','vatcat');
+$('btnSalesSaveCfg').onclick=()=>{cfg2Save();flashNote('salesCfgNote');};
+$('btnSalesRun').onclick=()=>{
+  $('salesMsg').innerHTML='<div class="muted">Đang xử lý…</div>';
+  setTimeout(()=>{
+    try{
+      COL_MODE=$('s_col_mode').value==='name'?'name':'letter';
+      const v=id=>$(id).value.trim();
+      const cfg={auto:$('s_auto').checked,
+        m:{hdr:+v('s_m_hdr')||1,cols:{no:v('s_m_no'),date:v('s_m_date'),mst:v('s_m_mst'),buyer:v('s_m_buyer'),goods:v('s_m_goods'),pre:v('s_m_pre'),vat:v('s_m_vat')}},
+        e:{hdr:+v('s_e_hdr')||1,cols:{sym:v('s_e_sym'),no:v('s_e_no'),date:v('s_e_date'),mst:v('s_e_mst'),buyer:v('s_e_buyer'),pre:v('s_e_pre'),tax:v('s_e_tax'),status:v('s_e_status')}},
+        invoiceStatus:DEF.invoiceStatus,einvFrom:DEF.einvFrom,reducedPeriods:DEF.reducedPeriods,periodSheetHint:DEF.periodSheetHint,exclude:DEF.exclude};
+      SALESRES=runSalesAudit(FS.main,$('sMainSheet').value||FS.main.SheetNames[0],FS.einv,$('sEinvSheet').value||FS.einv.SheetNames[0],cfg,FS.vatcat);
+      $('salesMsg').innerHTML='<div class="muted" style="border:1px dashed #ced4da;border-radius:8px;padding:8px 10px;margin:8px 0;line-height:1.6">🔎 <b>Cột đã dùng</b>:<div>'+esc(SALESRES.diag.bk)+'</div><div>'+esc(SALESRES.diag.ei)+'</div></div>';
+      $('salesResult').style.display='block';
+      const m=$('salesMetrics');m.innerHTML='';
+      for(const k in SALESRES.summary){const d=document.createElement('div');d.className='metric';d.innerHTML=`<div class="k">${esc(k)}</div><div class="v">${fmtNum(SALESRES.summary[k])}</div>`;m.appendChild(d);}
+      const tabs=$('salesTabs');tabs.innerHTML='';const names=Object.keys(SALESRES.sheets);
+      const show=n=>{const a=SALESRES.sheets[n];$('salesInfo').textContent=(a.length-1)+' dòng';renderTable($('salesPreview'),a,400);};
+      names.forEach((n,i)=>{const b=document.createElement('button');b.className='subtab'+(i===0?' on':'');b.textContent=n;
+        b.onclick=()=>{document.querySelectorAll('#salesTabs .subtab').forEach(x=>x.classList.remove('on'));b.classList.add('on');show(n);};tabs.appendChild(b);});
+      show(names[0]);
+    }catch(err){$('salesMsg').innerHTML='<div class="errbox">Lỗi: '+esc(err.message)+'</div>';SALESRES=null;}
+  },30);
+};
+$('btnSalesDl').onclick=()=>{if(SALESRES)writeWB(SALESRES.sheets,'ket_qua_kiem_tra_bang_ke_ban_ra.xlsx');};
 
 /* khởi tạo */
 loadCfg();
