@@ -2902,7 +2902,7 @@ const salesSheetSel=(wrapId,selId,wb,prefer)=>{const sel=$(selId);sel.innerHTML=
 const salesLoad=(id,key)=>{$(id).onchange=async e=>{const f=e.target.files[0];FS[key]=null;
   if(f){try{FS[key]=await readWB(f);
     if(key==='main')salesSheetSel('sMainSheetWrap','sMainSheet',FS.main,/b[aá]n ra|bkbr|bk/i);
-    if(key==='einv')salesSheetSel('sEinvSheetWrap','sEinvSheet',FS.einv,/t[oổ]ng h[oợ]p/i);
+    if(key==='einv')salesSheetSel('sEinvSheetWrap','sEinvSheet',FS.einv,/$^/);   // mặc định sheet đầu tiên
   }catch(err){alert('Lỗi đọc file: '+err.message);}}
   $('btnSalesRun').disabled=!(FS.main&&FS.einv);};};
 salesLoad('fs_main','main');salesLoad('fs_einv','einv');salesLoad('fs_vatcat','vatcat');
