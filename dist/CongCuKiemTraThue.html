@@ -1360,6 +1360,29 @@ const SALES_DECL_CANDS={ky:['Kỳ tính thuế'],r0:['Doanh thu HHDV thuế su�
 // Tên khách hàng KHÔNG có dấu tiếng Việt (vd "M'S TECHNOLOGY CO.,LTD") -> coi là khách hàng nước ngoài
 const VN_DIACRITIC=/[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
 function isForeignName(name){const s=String(name==null?'':name).trim();return /[a-z]/i.test(s)&&!VN_DIACRITIC.test(s);}
+// Tên khách hàng chuẩn hóa để so: bỏ dấu tiếng Việt, bỏ dấu câu/khoảng trắng, chữ thường
+function custNorm(name){return stripAccents(String(name==null?'':name)).toLowerCase().replace(/[^a-z0-9]/g,'');}
+// Độ giống nhau 2 tên (hệ số Dice trên cặp ký tự): 1 = trùng khớp
+function custSim(a,b){
+  if(!a||!b)return 0;if(a===b)return 1;if(a.length<2||b.length<2)return 0;
+  const bg=s=>{const m=new Map();for(let i=0;i<s.length-1;i++){const g=s.substr(i,2);m.set(g,(m.get(g)||0)+1);}return m;};
+  const A=bg(a),B=bg(b);let n=0;for(const [g,c] of A)if(B.has(g))n+=Math.min(c,B.get(g));
+  return 2*n/(a.length+b.length-2);
+}
+const CUST_SIM_MIN=0.85;
+// Gom khách hàng: có MST -> theo MST; không có MST -> theo tên gần đúng nhất (kể cả tên của khách có MST)
+function makeCustomerIndex(){
+  const cl=[];
+  const get=(mst,name)=>{
+    const nm=custNorm(name);
+    if(mst){let c=cl.find(x=>x.mst===mst);if(!c){c={key:'MST:'+mst,mst,label:String(name||'').trim(),norms:new Set()};cl.push(c);}if(nm)c.norms.add(nm);if(!c.label&&name)c.label=String(name).trim();return c;}
+    if(!nm)return null;
+    let best=null,bs=0;for(const c of cl)for(const n of c.norms){const v=custSim(nm,n);if(v>bs){bs=v;best=c;}}
+    if(best&&bs>=CUST_SIM_MIN){best.norms.add(nm);return best;}
+    const c={key:'TEN:'+nm,mst:'',label:String(name).trim(),norms:new Set([nm])};cl.push(c);return c;
+  };
+  return {get,list:cl};
+}
 // Nhóm thuế suất để so với tờ khai: '0' | '5' | '10' (gồm 8% giảm thuế, kê khai ở chỉ tiêu 10%) | 'KCT' | 'khác'
 function salesRateBucket(rawRate,pre,vat,mst,buyer){
   const raw=String(rawRate==null?'':rawRate).trim();
@@ -1483,6 +1506,27 @@ function runSalesAudit(bkWb,bkSheet,eiWb,eiSheet,cfg,vatCatWb){
     const key=salesPeriodKey({type:'m',y:e.dd.y,v:e.dd.m},gran);addAmt(cell(key).ei,e.bucket,e.pre||0,e.tax||0);
     if(!e.mst&&(e.bucket==='0'||e.bucket==='KCT'))zeroNoMst.push(['HĐĐT',e.no,ddmy(e.dd),e.buyer,e.pre,e.tax,e.bucket==='0'?'0%':'Không chịu thuế / chưa xác định',isForeignName(e.buyer)?'Tên không dấu: khách hàng nước ngoài':'Tên tiếng Việt / trống: không xếp vào 0%']);
   }
+  // --- Doanh thu 0% theo khách hàng (MST, không có MST thì tên gần đúng) ---
+  const CI=makeCustomerIndex();
+  [...recs.filter(r=>r.bucket==='0'&&r.mst),...eRecs.filter(e=>e.bucket==='0'&&e.mst)].forEach(x=>CI.get(x.mst,x.buyer));  // khách có MST trước
+  const c0={};
+  const add0=(src,x,d)=>{const c=CI.get(x.mst,x.buyer)||{key:'?',mst:'',label:'(không có tên khách hàng)'};const key=salesPeriodKey({type:'m',y:d.y,v:d.m},gran);
+    const k=c.key+'|'+key.k;const o=c0[k]=c0[k]||{c,pk:key.k,pl:key.l,bk:0,ei:0,nBk:new Set(),nEi:new Set()};
+    o[src]+=src==='bk'?x.pre:(x.pre||0);(src==='bk'?o.nBk:o.nEi).add(String(x.buyer||'').trim());};
+  for(const r of recs){if(r.bucket!=='0')continue;const d=r.dd||(r.matchNo&&r.eDate?parseDate(r.eDate):null);if(d)add0('bk',r,d);}
+  for(const e of eRecs){if(e.bucket!=='0'||Object.keys(cfg.invoiceStatus).includes(classifyStatus(e.status,cfg.invoiceStatus,NOTF)))continue;add0('ei',e,e.dd);}
+  const cust0=[['Khách hàng','MST','Kỳ','Doanh thu 0% - Bảng kê','Doanh thu 0% - HĐĐT','Chênh lệch BK - HĐĐT','Khớp theo','Tên trên bảng kê','Tên trên HĐĐT']];
+  let t0b=0,t0e=0;
+  Object.values(c0).sort((a,b)=>a.c.label.localeCompare(b.c.label)||a.pk-b.pk).forEach(o=>{const b=Math.round(o.bk),e=Math.round(o.ei);t0b+=b;t0e+=e;
+    cust0.push([o.c.label,o.c.mst,o.pl,b,e,b-e,o.c.mst?'MST':'Tên gần đúng (bỏ dấu, dấu câu)',[...o.nBk].join('; '),[...o.nEi].join('; ')]);});
+  cust0.push(['Tổng cộng','','',t0b,t0e,t0b-t0e,'','','']);
+  // từng HĐ 0% đã khớp số + ngày: kiểm tra cùng khách hàng
+  const sameCust=(a,b)=>{if(a.mst&&b.mst)return a.mst===b.mst;return custSim(custNorm(a.buyer),custNorm(b.buyer))>=CUST_SIM_MIN;};
+  for(const r of recs){
+    if(r.bucket!=='0'||!r.eHit||r.group===DMIS)continue;
+    const bad=r.eHit.filter(e=>!sameCust(r,e));
+    if(bad.length){r.custMis=true;const t='HĐ 0% lệch khách hàng: bảng kê "'+r.buyer+(r.mst?' - '+r.mst:'')+'" / HĐĐT "'+bad.map(e=>e.buyer+(e.mst?' - '+e.mst:'')).join('; ')+'"';r.note=(r.note?r.note+'; ':'')+t;}
+  }
   let declInfo='',declCoarse=false;
   if(cfg.decl&&cfg.decl.wb){
     const dm=sheetMatrix(cfg.decl.wb,cfg.decl.sheet||cfg.decl.wb.SheetNames[0]);
@@ -1533,12 +1577,15 @@ function runSalesAudit(bkWb,bkSheet,eiWb,eiSheet,cfg,vatCatWb){
   line(NOTF,r=>r.group===NOTF,'Trong kỳ dữ liệu HĐĐT nhưng không có số + ngày tương ứng');
   line(OUTR,r=>r.group===OUTR,'Ngày HĐ trước 01/01/2022 hoặc ngoài khoảng ngày của file HĐĐT');
   line('HĐ chênh lệch tiền thuế',r=>r.chenh!=null&&Math.abs(r.chenh)>0.5,'Tổng tiền thuế HĐĐT khác tổng thuế GTGT các dòng cùng số + ngày trên bảng kê');
+  line('HĐ 0% lệch khách hàng',r=>!!r.custMis,'HĐ thuế suất 0% khớp số + ngày nhưng khác khách hàng (MST, hoặc tên gần đúng khi không có MST)');
   line('Rà soát thuế suất 10%/8%',r=>/SAI|rà lại/.test(r.check||''),'Từ kiểm tra thuế suất theo ngày HĐ + nhóm hàng (như bảng kê mua vào)');
   kq.push(['HĐĐT bán ra chưa kê khai (trong khoảng ngày của bảng kê)',unused.length,Math.round(unused.reduce((a,e)=>a+(e.pre||0),0)),Math.round(unused.reduce((a,e)=>a+(e.tax||0),0)),'Có trên HĐĐT bán ra nhưng không có trên bảng kê (theo số + ngày)']);
   summary['HĐĐT bán ra chưa kê khai']=unused.length;
   sheets['KQ rà soát']=kq;
   sheets['So sánh theo '+({month:'tháng',quarter:'quý',year:'năm'}[gran])]=cmp;
+  sheets['DT 0% theo khách hàng']=cust0;
   sheets['0% - khách không MST']=zeroNoMst;
+  sheets['HĐ 0% lệch khách hàng']=detail(r=>!!r.custMis,[['Tên người mua trên HĐĐT',r=>(r.eHit||[]).map(e=>e.buyer).join('; ')],['MST người mua trên HĐĐT',r=>(r.eHit||[]).map(e=>e.mst).join('; ')],['Ghi chú',r=>r.note||'']]);
   sheets['Bảng kê bán ra đã xử lý']=bxl;
   const ST=['Trạng thái hóa đơn',r=>r.eStatus];
   sheets['HĐ sai trạng thái']=detail(r=>badSet.has(r.group),[['Nhóm trạng thái',r=>r.group],ST,['Tổng tiền thuế (HĐĐT)',r=>n(r.eTax)]]);
