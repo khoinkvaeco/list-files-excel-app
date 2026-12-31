@@ -134,10 +134,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         <label class="fld"><span>→ Sheet dữ liệu NPT (TMS)</span><select id="npt_tms_sheet"></select></label>
         <p class="muted" style="margin-top:8px"><b>(Tùy chọn) Kiểm tra ủy quyền quyết toán</b> — đối chiếu PL1 với file <i>"nhiều nguồn TN"</i> để gắn cờ cá nhân có nhiều nguồn thu nhập.</p>
         <div class="row2">
-          <label class="fld"><span>🧾 File "nhiều nguồn TN" (mỗi sheet là 1 năm)</span>
-            <input type="file" id="f_npt_ms" accept=".xlsx,.xls"></label>
+          <label class="fld"><span>🧾 File "nhiều nguồn TN" (mỗi sheet là 1 năm) — thêm được nhiều file, chọn tiếp để thêm</span>
+            <input type="file" id="f_npt_ms" accept=".xlsx,.xls" multiple></label>
           <label class="fld"><span>Dòng tiêu đề file nhiều nguồn TN</span><input type="number" id="ms_hdr" min="1" value="1"></label>
         </div>
+        <div id="msList" class="muted"></div>
         <p class="muted" style="margin-top:8px"><b>(Tùy chọn) NPT là hộ cá nhân kinh doanh</b> — tra MST NPT (PL3) vào danh bạ, so 'Ngày đóng trạng thái tổ chức' (BB) với kỳ giảm trừ.</p>
         <div class="row2">
           <label class="fld"><span>🏪 File "MST NPT là hộ cá nhân kinh doanh"</span>
@@ -2223,9 +2224,21 @@ $('f_npt_tms').onchange=async e=>{
     $('btnNpt').disabled=!(NF.qt&&NF.tms);
   }catch(err){alert('Lỗi đọc file: '+err.message);}
 };
+// nhiều file "nhiều nguồn TN": cộng dồn danh sách, bỏ từng file / xóa hết
+const MS_FILES=[];
+function renderMsList(){
+  const box=$('msList');NF.ms=MS_FILES.length?MS_FILES:null;
+  if(!MS_FILES.length){box.innerHTML='';return;}
+  box.innerHTML='Đã thêm '+MS_FILES.length+' file: '+MS_FILES.map((f,i)=>`<span class="filepill">${esc(f.name)} (${f.wb.SheetNames.length} sheet) <a href="#" data-i="${i}" title="Bỏ file này" style="color:#a12020;text-decoration:none;font-weight:700">✕</a></span>`).join('')+' <a href="#" id="msClear">Xóa hết</a>';
+  box.querySelectorAll('a[data-i]').forEach(a=>a.onclick=ev=>{ev.preventDefault();MS_FILES.splice(+a.dataset.i,1);renderMsList();});
+  $('msClear').onclick=ev=>{ev.preventDefault();MS_FILES.length=0;renderMsList();};
+}
 $('f_npt_ms').onchange=async e=>{
-  const f=e.target.files[0];if(!f){NF.ms=null;return;}
-  try{NF.ms=await readWB(f);}catch(err){alert('Lỗi đọc file: '+err.message);NF.ms=null;}
+  for(const f of e.target.files){
+    if(MS_FILES.some(x=>x.name===f.name&&x.size===f.size))continue;
+    try{MS_FILES.push({name:f.name,size:f.size,wb:await readWB(f)});}catch(err){alert('Lỗi đọc file '+f.name+': '+err.message);}
+  }
+  e.target.value='';renderMsList();
 };
 $('f_npt_hokd').onchange=async e=>{
   const f=e.target.files[0];if(!f){NF.hokd=null;return;}
@@ -2311,7 +2324,8 @@ $('btnNpt').onclick=()=>{
         year:yrFix,declYear:detectDeclYear(NF.qt),yearByNnt:rc.yearByNnt,defYear:rc.defYear||pl3ColYear(pl3Mat,p3H)||detectTaxYear(pl1Mat)||detectTaxYear(pl3Mat),uqMap});
       if(NF.ms){
         const msHdr=+$('ms_hdr').value||1;
-        const sheetsMat=NF.ms.SheetNames.map(n=>({name:n,mat:sheetMatrix(NF.ms,n)}));
+        // gộp mọi sheet của TẤT CẢ các file nhiều nguồn TN đã thêm
+        const sheetsMat=[].concat(...NF.ms.map(f=>f.wb.SheetNames.map(n=>({name:f.name+' / '+n,mat:sheetMatrix(f.wb,n)}))));
         const resMap=classifyMultiSource(sheetsMat,msHdr);
         pl1=applyMultiSource(pl1,p1mst,resMap,uqMap,g1);
       }
